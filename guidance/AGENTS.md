@@ -130,6 +130,8 @@ likely misreading. These examples illustrate choices, not mandatory rewrites.
   knowledge and newly chosen identifiers need no fresh source; label proposals,
   illustrations, and estimates when they could be mistaken for observed facts.
 - Keep a hedge that carries uncertainty; add none for reassurance.
+- In a fenced block, one command per line and never a manual wrap: a line
+  break there is what the reader's paste will contain.
 - Lead with the finding. State each idea once.
 
 ## Execution Style
