@@ -35,8 +35,10 @@ real paths. Spec:
 - **Transcript copy.** In fullscreen mode, a mouse selection copies what
   the transcript holds rather than what the screen shows: fenced code
   blocks come back as their markdown source (no message margin or
-  code-block indent, wrapped lines rejoined, tabs kept), prose loses its
-  margin, and gutter tool output loses the `│ ` bar. pi's own
+  code-block indent, tabs kept), prose loses its margin, and gutter tool
+  output loses the `│ ` bar. A line the screen soft-wrapped is one line
+  again, whether the drag covered it whole or started or released partway
+  through; only a line break in the source copies as a newline. pi's own
   `fullscreenCopyOnSelect` setting and `Ctrl+X` keep working, and any row
   the layer cannot resolve copies as pi renders it.
 - **`/edit`.** A two-level picker over estate files: choose a root, then

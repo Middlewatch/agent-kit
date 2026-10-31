@@ -30,14 +30,17 @@ const LISP = [
 	"    (pop-to-buffer buffer)))",
 ].join("\n");
 
+/** A long shell command the way a reply carries it: one source line that soft-wraps on screen. */
+const COMMAND = "rsync -avz --delete --exclude node_modules --exclude .git ~/projects/site/ user@host:/srv/www/site/";
+
 const WIDTH = 60;
 
 /** An assistant turn the way pi nests it: message container → content container → Markdown(pad 1). */
-function assistantTurn(markdown: string): { root: Container; lines: string[] } {
+function assistantTurn(markdown: string, markdownTheme: MarkdownTheme = theme): { root: Container; lines: string[] } {
 	const root = new Container();
 	const message = new Container();
 	const content = new Container();
-	content.addChild(new Markdown(markdown, 1, 0, theme));
+	content.addChild(new Markdown(markdown, 1, 0, markdownTheme));
 	message.addChild(content);
 	root.addChild(message);
 	return { root, lines: root.render(WIDTH) };
@@ -96,6 +99,40 @@ describe("extractSelection on code blocks", () => {
 		const { root, lines } = assistantTurn(`\`\`\`elisp\n${LISP}\n\`\`\``);
 		const text = extractSelection(root, WIDTH, lines, sweep(0, 1));
 		expect(text).toBe("```elisp\n(defun lab-shortlist-menu ()");
+	});
+
+	it("rejoins a soft-wrapped command when the drag starts or ends mid-row", () => {
+		const { root, lines } = assistantTurn(`Run:\n\n\`\`\`bash\n${COMMAND}\n\`\`\``);
+		const first = findRow(lines, "rsync");
+		expect(lines[first + 1]).toContain(".git"); // the command wrapped after "--exclude"
+		// Mouse down inside the first word (col 3 is the "r": margin plus two-column indent).
+		expect(extractSelection(root, WIDTH, lines, { start: { row: first, col: 4 }, end: { row: first + 1, col: WIDTH - 1 } })).toBe(COMMAND.slice(1));
+		// Release inside the continuation row (col 1 is the ".": margin only, no indent on a wrapped row).
+		expect(extractSelection(root, WIDTH, lines, { start: { row: first, col: 0 }, end: { row: first + 1, col: 4 } })).toBe(COMMAND.slice(0, COMMAND.indexOf(".git") + 4));
+		// A span across the wrap point keeps the space the renderer dropped there.
+		expect(extractSelection(root, WIDTH, lines, { start: { row: first, col: 40 }, end: { row: first + 1, col: 10 } })).toBe("dules --exclude .git ~/pro");
+	});
+
+	it("rejoins a token the wrapper broke mid-word without inventing a space", () => {
+		const token = `https://example.com/${"abcdefghij".repeat(9)}`;
+		const { root, lines } = assistantTurn(`\`\`\`\ncurl ${token}\n\`\`\``);
+		const first = findRow(lines, "curl");
+		// The token cannot follow "curl" on its row, so the wrapper breaks it over the next two rows.
+		expect(lines[first + 1]).toContain("https://");
+		expect(lines[first + 2]).not.toMatch(/^\s*$/);
+		expect(extractSelection(root, WIDTH, lines, { start: { row: first + 1, col: 5 }, end: { row: first + 2, col: 3 } })).toBe(token.slice(4, 58 + 3));
+	});
+
+	it("maps rows through a highlightCode hook that styles every word", () => {
+		const highlighted: MarkdownTheme = {
+			...theme,
+			highlightCode: (code) => code.split("\n").map((line) => line.split(" ").map((word) => `\x1b[33m${word}\x1b[39m`).join(" ")),
+		};
+		const { root, lines } = assistantTurn(`\`\`\`bash\n${COMMAND}\nls -la\n\`\`\``, highlighted);
+		const first = findRow(lines, "rsync");
+		expect(lines[first]).toContain("\x1b[33m");
+		expect(extractSelection(root, WIDTH, lines, sweep(first, first + 2))).toBe(`${COMMAND}\nls -la`);
+		expect(extractSelection(root, WIDTH, lines, { start: { row: first, col: 4 }, end: { row: first + 1, col: WIDTH - 1 } })).toBe(COMMAND.slice(1));
 	});
 
 	it("handles a second block and blank code lines", () => {

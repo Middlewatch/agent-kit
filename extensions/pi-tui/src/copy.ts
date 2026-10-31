@@ -6,10 +6,11 @@
  * lines arrive hard-wrapped. This layer maps the selected rows back to the
  * components that painted them and returns their source where it knows the
  * rendering: fenced code blocks come from the Markdown component's text
- * (wrapped rows rejoined, tabs kept), prose loses its margin, and gutter
- * tool output loses the `│ ` bar. Every other row is pi's rendered slice.
+ * (a soft-wrapped line is one line again, tabs kept), prose loses its
+ * margin, and gutter tool output loses the `│ ` bar. Every other row is
+ * pi's rendered slice.
  */
-import { sliceByColumn, stripTerminalSequences, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { sliceByColumn, stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { Lines } from "./gutter.ts";
 
 export interface SelectionPoint {
@@ -107,10 +108,15 @@ interface CodeRow {
 	line: number;
 	/** The source line as written (tabs intact). */
 	source: string;
+	/** The source line as painted: tabs expanded, before wrapping. */
+	normalized: string;
 	/** Rows this source line occupies after wrapping. */
 	rows: number;
 	/** Columns before the code on this row: margin plus indent on the first row, margin after. */
 	prefix: number;
+	/** Span of `normalized` this row paints; the renderer drops the whitespace between one row's `to` and the next row's `from`. */
+	from: number;
+	to: number;
 }
 
 interface FenceBlock {
@@ -152,12 +158,60 @@ export function fencedBlocks(source: string, normalized: string): FenceBlock[] {
 	return blocks;
 }
 
+const skipSpaces = (text: string, from: number): number => {
+	let index = from;
+	while (index < text.length && /\s/.test(text[index])) index++;
+	return index;
+};
+
+/**
+ * Match one block's painted rows (those after its opening fence) against
+ * its source lines. Each source line consumes rows until its text is used
+ * up: the first row carries the code-block indent, and the whitespace at a
+ * wrap point is the only text the renderer drops. Reading the rows this
+ * way needs no replay of the wrap algorithm, so syntax highlighting or a
+ * change to pi's wrapper cannot desync it. Undefined when the rows do not
+ * spell the block out exactly, closing fence included.
+ */
+function claimBlock(rows: string[], start: number, block: FenceBlock, indent: string, margin: number): { entries: Map<number, CodeRow>; next: number } | undefined {
+	const entries = new Map<number, CodeRow>();
+	let row = start;
+	for (let line = 0; line < block.normalized.length; line++) {
+		const normalized = block.normalized[line];
+		const base = { line, source: block.lines[line], normalized };
+		if (normalized.trim() === "") {
+			if (rows[row] !== indent.trimEnd()) return undefined;
+			entries.set(row++, { ...base, rows: 1, prefix: margin + indent.length, from: 0, to: normalized.length });
+			continue;
+		}
+		const claimed: CodeRow[] = [];
+		for (let pos = 0, first = true; ; first = false) {
+			if (row >= rows.length) return undefined;
+			let text = rows[row];
+			let prefix = margin;
+			if (first) {
+				if (!text.startsWith(indent)) return undefined;
+				text = text.slice(indent.length);
+				prefix += indent.length;
+			}
+			if (text.length === 0 || normalized.slice(pos, pos + text.length) !== text) return undefined;
+			const entry: CodeRow = { ...base, rows: 0, prefix, from: pos, to: pos + text.length };
+			claimed.push(entry);
+			entries.set(row++, entry);
+			pos = skipSpaces(normalized, entry.to);
+			if (pos >= normalized.length) break;
+		}
+		for (const entry of claimed) entry.rows = claimed.length;
+	}
+	if (rows[row] !== "```") return undefined;
+	return { entries, next: row + 1 };
+}
+
 /**
  * Map the rows of one Markdown leaf that belong to fenced code blocks.
- * Each block is replayed the way the renderer paints it (fence, indented
- * and wrapped lines, fence) and only claims its rows when every row
- * matches the rendered text, so an unexpected layout falls back to the
- * rendered slice rather than mislabeling rows.
+ * Each block is located by its opening fence and claimed only when its
+ * rows spell out the source exactly, so an unexpected layout falls back
+ * to the rendered slice rather than mislabeling rows.
  */
 export function mapCodeRows(leaf: Leaf): Map<number, CodeRow> {
 	const component = leaf.component;
@@ -170,40 +224,14 @@ export function mapCodeRows(leaf: Leaf): Map<number, CodeRow> {
 	const map = new Map<number, CodeRow>();
 	let row = 0;
 	for (const block of fencedBlocks(text, normalized)) {
-		const expected: { text: string; line: number; prefix: number; first: boolean }[] = [];
-		block.normalized.forEach((line, lineIndex) => {
-			wrapTextWithAnsi(indent + line, contentWidth).forEach((wrapped, wrapIndex) => {
-				expected.push({
-					text: wrapped.trimEnd(),
-					line: lineIndex,
-					prefix: margin + (wrapIndex === 0 ? indent.length : 0),
-					first: wrapIndex === 0,
-				});
-			});
-		});
 		const opening = `\`\`\`${block.lang}`;
-		let matched = false;
-		for (; row < rows.length && !matched; row++) {
-			if (rows[row] !== opening) continue;
-			const fits =
-				row + expected.length + 1 < rows.length &&
-				expected.every((entry, offset) => rows[row + 1 + offset] === entry.text) &&
-				rows[row + 1 + expected.length] === "```";
-			if (!fits) continue;
-			const rowsPerLine = new Map<number, number>();
-			for (const entry of expected) rowsPerLine.set(entry.line, (rowsPerLine.get(entry.line) ?? 0) + 1);
-			expected.forEach((entry, offset) => {
-				map.set(row + 1 + offset, {
-					line: entry.line,
-					source: block.lines[entry.line],
-					rows: rowsPerLine.get(entry.line) ?? 1,
-					prefix: entry.prefix,
-				});
-			});
-			row += expected.length + 1;
-			matched = true;
+		let claim: ReturnType<typeof claimBlock> = undefined;
+		for (; row < rows.length && !claim; row++) {
+			if (rows[row] === opening) claim = claimBlock(rows, row + 1, block, indent, margin);
 		}
-		if (!matched) break;
+		if (!claim) break;
+		for (const [claimedRow, entry] of claim.entries) map.set(claimedRow, entry);
+		row = claim.next;
 	}
 	return map;
 }
@@ -279,20 +307,33 @@ export function extractSelection(
 	const out: string[] = [];
 	for (let index = 0; index < plans.length; ) {
 		const plan = plans[index];
-		if (!plan.code) {
+		const code = plan.code;
+		if (!code) {
 			out.push(slice(plan));
 			index++;
 			continue;
 		}
-		// Gather every selected row of this source line; a fully covered line comes back verbatim.
+		// Gather every selected row of this source line. A fully covered line comes
+		// back verbatim; otherwise the row slices rejoin with the whitespace the wrap
+		// dropped, so a soft wrap never turns into a line break.
 		let last = index;
-		while (last + 1 < plans.length && plans[last + 1].code?.line === plan.code.line && plans[last + 1].row === plans[last].row + 1) {
+		while (last + 1 < plans.length && plans[last + 1].code?.line === code.line && plans[last + 1].row === plans[last].row + 1) {
 			last++;
 		}
 		const group = plans.slice(index, last + 1);
-		const complete = group.length === plan.code.rows && group.every((entry) => columns(entry).full);
-		if (complete) out.push(plan.code.source);
-		else for (const entry of group) out.push(slice(entry));
+		const complete = group.length === code.rows && group.every((entry) => columns(entry).full);
+		if (complete) {
+			out.push(code.source);
+		} else {
+			let text = "";
+			let previous: CodeRow | undefined;
+			for (const entry of group) {
+				if (previous && entry.code) text += code.normalized.slice(previous.to, entry.code.from);
+				text += slice(entry);
+				previous = entry.code;
+			}
+			out.push(text);
+		}
 		index = last + 1;
 	}
 	const text = out.join("\n");

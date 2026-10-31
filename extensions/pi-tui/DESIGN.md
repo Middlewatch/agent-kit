@@ -94,14 +94,24 @@ is asserted with `visibleWidth`. The `Style` type is a structural
   (pi's tool component paints a blank row before its container in
   self-shell mode, so plain height sums would drift by one). Renders
   along the way are cached by their components. A `Markdown` leaf
-  exposes its source, and each fenced block is replayed the way the
-  renderer paints it (fence, `codeBlockIndent` plus line through
-  `wrapTextWithAnsi`, fence); a block claims rows only when every row
-  matches the painted text, and every row is checked against the scroll
-  content before its leaf is trusted. Anything unmatched (a parent that
-  rewrites lines, nested fences, streaming partials) falls back to pi's
-  slice for that row. pi aliases `@earendil-works/pi-tui` to its own
-  copy for extensions, so the replay wraps with the renderer's code.
+  exposes its source, and each fenced block is located by its opening
+  fence; then each source line consumes painted rows until its text is
+  used up (the first row carries `codeBlockIndent`, and the whitespace
+  at a wrap point is the only text the renderer drops). Reading rows
+  against the source rather than replaying `wrapTextWithAnsi` keeps the
+  mapping independent of the wrap algorithm and of pi 1.4's syntax
+  highlighting, and it records which span of the line each row paints.
+  A block claims rows only when they spell it out exactly through the
+  closing fence, and every row is checked against the scroll content
+  before its leaf is trusted. Anything unmatched (a parent that rewrites
+  lines, nested fences, streaming partials) falls back to pi's slice for
+  that row.
+- **A soft wrap is never a line break in copied text.** A fully selected
+  source line copies verbatim, tabs included. A partially selected one
+  (the drag started or released mid-row) rejoins its row slices with the
+  whitespace the wrap dropped, read from the tab-expanded line, so a long
+  command comes back on one line however the mouse landed. Only a hard
+  line break in the markdown source produces a newline.
 
 ## Known coupling
 
