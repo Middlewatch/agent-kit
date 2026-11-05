@@ -1,0 +1,7 @@
+# Antigravity CLI state lives here (~/.gemini is a symlink to this directory); only the kit links are tracked.
+*
+!.gitignore
+!config/
+config/*
+!config/GEMINI.md
+!config/skills

@@ -22,6 +22,10 @@
       "name": "codex",
       "env": "CODEX_HOME",
       "legacy": "~/.codex"
+    },
+    {
+      "name": "gemini",
+      "link": "~/.gemini"
     }
   ],
   "legacy_bindings": "~/.agents",

@@ -5,7 +5,8 @@ usage: bin/check [--lint] [--scan REPO...]
 
 No flag: the kit sits at the manifest root, the bindings inside it resolve to
 directories, each harness directory's tracked links resolve and its environment
-variable (when set) points at it, the old dot-directories are gone, every link
+variable (when set) points at it or its fixed path is a symlink to it, the old
+dot-directories are gone, every link
 in the manifest points where it should, every non-skipped tool resolves on PATH
 into the kit, and pi's settings list the kit package.
 --lint: tracked files (minus bin/lint-exempt.txt globs) are free of /home/,
@@ -101,11 +102,13 @@ def check_bindings(manifest: dict, kit: Path) -> list[str]:
 
 
 def check_harnesses(manifest: dict, kit: Path, warnings: list[str]) -> list[str]:
-    """Each harness directory is tracked with its kit links; its state arrives by migration and
-    its environment variable is the owner's to set, so an unset one only warns."""
+    """Each harness directory is tracked with its kit links; its state arrives by migration.
+    A harness with an environment variable (`env`) leaves that variable to the owner, so an
+    unset one only warns; a harness reading a fixed path (`link`) needs that path to be a
+    symlink to the directory, which bin/install makes."""
     errors = []
     for harness in manifest.get("harnesses", []):
-        name, env = harness["name"], harness["env"]
+        name = harness["name"]
         directory = kit / name
         if not directory.is_dir():
             errors.append(f"harness {name}: {directory} is not a directory")
@@ -113,11 +116,21 @@ def check_harnesses(manifest: dict, kit: Path, warnings: list[str]) -> list[str]
         for entry in directory.iterdir():
             if entry.is_symlink() and not entry.exists():
                 errors.append(f"harness {name}: {entry} -> {os.readlink(entry)}: dangling")
-        value = os.environ.get(env)
-        if not value:
-            warnings.append(f"harness {name}: {env} is unset in this shell; expected {directory}")
-        elif not same(Path(os.path.expanduser(value)), directory):
-            errors.append(f"harness {name}: {env}={value}, expected {directory}")
+        if env := harness.get("env"):
+            value = os.environ.get(env)
+            if not value:
+                warnings.append(f"harness {name}: {env} is unset in this shell; expected {directory}")
+            elif not same(Path(os.path.expanduser(value)), directory):
+                errors.append(f"harness {name}: {env}={value}, expected {directory}")
+        if link := harness.get("link"):
+            path = expand(link, kit)
+            if path.is_symlink():
+                if not same(path, directory):
+                    errors.append(f"harness {name}: {path} -> {os.readlink(path)}, expected {directory}")
+            elif path.exists():
+                errors.append(f"harness {name}: {path} is still a directory; run bin/install to migrate it")
+            else:
+                errors.append(f"harness {name}: {path} is missing; run bin/install to link it")
         legacy = harness.get("legacy")
         if legacy and (path := expand(legacy, kit)).exists():
             errors.append(f"harness {name}: {path} still exists; {legacy_advice(path)}")

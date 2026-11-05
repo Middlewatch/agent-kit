@@ -4,7 +4,8 @@ One portable repo that is also its own install target: a global guide,
 skills, pi extensions, prompt templates, tools, and the installer that binds
 them into each coding agent on a machine. Think of it as a dotfiles repo for
 agent harnesses. The extensions and installer target Pi; the guide and skills
-are plain markdown that Claude Code and Codex read through tracked links.
+are plain markdown that Claude Code, Codex, and Antigravity CLI read through
+tracked links.
 
 `guidance/AGENTS.md` is the owner's own guide, written in first person for the
 person who maintains this kit. Adopters replace it with their own and keep the
@@ -24,6 +25,7 @@ convention around it.
   pi/                  PI_CODING_AGENT_DIR: tracked AGENTS.md link, pi state untracked
   claude/              CLAUDE_CONFIG_DIR: tracked CLAUDE.md and skills links
   codex/               CODEX_HOME: tracked AGENTS.md and skills links
+  gemini/              ~/.gemini links here: tracked config/GEMINI.md and config/skills
   wiki/ inbox/ journals/ reference/ projects/   bindings, made by bin/install
   MACHINE.md system-tools-index.md verification-toolbox.md   machine files
   deployments.json     root, bindings, harnesses, links, tools; bin/install reads it
@@ -34,9 +36,10 @@ convention around it.
 
 Pi loads the kit as a local-path package (`~/agent-kit` in
 `pi/settings.json`), which gives it the extensions, prompts, and skills
-without copying. Claude Code and Codex read the guide and skills through the
-links in their harness directories. Each harness directory tracks only those
-links; its `.gitignore` keeps credentials, sessions, caches, and settings out.
+without copying. Claude Code, Codex, and Antigravity CLI read the guide and
+skills through the links in their harness directories. Each harness directory
+tracks only those links; its `.gitignore` keeps credentials, sessions, caches,
+and settings out.
 
 Bindings are symlinks at the root, one per named location (`wiki`, `inbox`,
 `journals`, `reference`, `projects`), pointing wherever that location lives on
@@ -74,6 +77,12 @@ CODEX_HOME=$HOME/agent-kit/codex
 unset. `PI_CODING_AGENT_SESSION_DIR` can keep pi's transcripts out of the
 checkout (they are gitignored either way).
 
+Antigravity CLI has no such variable and reads `~/.gemini` only, so its
+harness entry names that path as `link` instead of `env`: the installer
+migrates the directory and leaves `~/.gemini` as a symlink to
+`~/agent-kit/gemini`, and `bin/check` fails when the symlink is missing or
+points elsewhere.
+
 ### What the installer changes
 
 `bin/install` requires bash 4+, GNU coreutils (`realpath -m`), python3, and
@@ -82,9 +91,11 @@ npm for extensions that carry a lockfile. It:
 1. checks the clone sits at the manifest root, `~/agent-kit`;
 2. creates the bindings at the root;
 3. migrates the previous layout: the contents of `~/.agents`, `~/.pi/agent`,
-   `~/.claude`, and `~/.codex` move into the root and the harness
-   directories, symlinks of the old layout are dropped (the tracked tree
-   provides them), and the emptied dot-directories are removed;
+   `~/.claude`, `~/.codex`, and `~/.gemini` move into the root and the harness
+   directories (a subdirectory the kit already has, such as `gemini/config`,
+   is merged entry by entry), symlinks of the old layout are dropped (the
+   tracked tree provides them), the emptied dot-directories are removed, and
+   `~/.gemini` is left as a symlink to `gemini/`;
 4. links the `projects` overlay into the `projects` binding;
 5. builds each tool whose toolchain is on PATH and links it into
    `~/.local/bin` (a missing toolchain reports `skipped`);

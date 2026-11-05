@@ -23,11 +23,13 @@ bindings, gitignored by name.
 
 ## Harness directories
 
-`~/agent-kit/pi`, `~/agent-kit/claude`, `~/agent-kit/codex`: each harness's
-config and state directory, selected by its environment variable
-(`PI_CODING_AGENT_DIR`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`). Git tracks only the
-links into the kit (`AGENTS.md` or `CLAUDE.md`, `skills`); credentials,
-sessions, caches, and settings live there untracked.
+`~/agent-kit/pi`, `~/agent-kit/claude`, `~/agent-kit/codex`,
+`~/agent-kit/gemini`: each harness's config and state directory, selected by
+its environment variable (`PI_CODING_AGENT_DIR`, `CLAUDE_CONFIG_DIR`,
+`CODEX_HOME`) or, for Antigravity CLI, by the `~/.gemini` symlink the
+installer leaves. Git tracks only the links into the kit (`AGENTS.md`,
+`CLAUDE.md`, or `config/GEMINI.md`, and `skills`); credentials, sessions,
+caches, and settings live there untracked.
 
 Harnesses write their own state here. Agents edit pi's `settings.json` through
 pi's own commands or `bin/install`, and never commit anything from these

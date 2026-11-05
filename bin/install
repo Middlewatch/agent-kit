@@ -2,8 +2,9 @@
 # Install the agent kit on this machine. The kit checkout is the one install
 # target (manifest "root", ~/agent-kit): the script creates the bindings
 # inside it, migrates each harness's state out of its old dot-directory into
-# the kit's harness directory, makes the workspace links, builds and links the
-# tools, installs extension dependencies, registers the pi package, then runs
+# the kit's harness directory (leaving a symlink there for a harness with no
+# config-dir variable), makes the workspace links, builds and links the tools,
+# installs extension dependencies, registers the pi package, then runs
 # bin/check. Idempotent; re-running is a no-op. Needs bash 4+, GNU coreutils
 # (realpath -m), python3, and npm for extensions that carry a lockfile. Put
 # ~/.local/bin on PATH and set the harness environment variables yourself
@@ -23,7 +24,7 @@ REBIND=0
 DRY=0
 declare -A BIND_OVERRIDE=()
 
-usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; }
 
 abspath() {
   # Resolve against the invocation cwd; the path need not exist yet.
@@ -67,7 +68,7 @@ expand() {
 }
 
 # Emit the manifest as TSV rows: root<TAB>path, binding<TAB>name<TAB>path,
-# migrate<TAB>legacy<TAB>dest, link<TAB>source<TAB>target,
+# migrate<TAB>legacy<TAB>dest, attach<TAB>path<TAB>name, link<TAB>source<TAB>target,
 # tool<TAB>name<TAB>bin<TAB>build.
 manifest_rows() {
   python3 - "$MANIFEST" <<'PY'
@@ -80,8 +81,13 @@ legacy = m.get("legacy_bindings")
 if legacy:
     print(f"migrate\t{legacy}\t.")
 for h in m.get("harnesses", []):
-    if h.get("legacy"):
-        print(f"migrate\t{h['legacy']}\t{h['name']}")
+    # A harness with no config-dir variable reads a fixed path ("link"): that
+    # path is migrated like a legacy dot-directory, then attached as a symlink.
+    legacy = h.get("legacy") or h.get("link")
+    if legacy:
+        print(f"migrate\t{legacy}\t{h['name']}")
+    if h.get("link"):
+        print(f"attach\t{h['link']}\t{h['name']}")
 for link in m.get("links", []):
     print(f"link\t{link['source']}\t{link['target']}")
 for tool in m.get("tools", []):
@@ -190,9 +196,10 @@ ensure_bindings() {
 # Move one legacy directory's contents into the kit (dest "." is the root,
 # otherwise a harness directory). Symlinks of the old layout (anything
 # resolving into ~/.agents or the kit, and every symlink in the old binding
-# dir) are dropped: the tracked tree provides them now. An entry whose
-# destination already exists goes to the backup. The emptied directory is
-# removed, and so is its parent when that leaves it empty (~/.pi).
+# dir) are dropped: the tracked tree provides them now. A directory whose
+# destination is already a directory (gemini/config beside its tracked links)
+# is migrated entry by entry; any other entry whose destination exists goes to
+# the backup. The emptied directory is removed.
 migrate_dir() {
   local src=$1 dest=$2 to entry name resolved
   to="$KIT/$dest"; [ "$dest" = . ] && to="$KIT"
@@ -220,6 +227,11 @@ migrate_dir() {
       continue
     fi
     if [ -e "$to/$name" ] || [ -L "$to/$name" ]; then
+      if [ -d "$entry" ] && [ ! -L "$entry" ] && [ -d "$to/$name" ] && [ ! -L "$to/$name" ]; then
+        local sub=$name; [ "$dest" = . ] || sub="$dest/$name"
+        migrate_dir "$entry" "$sub" || return 1
+        continue
+      fi
       move_to_backup "$entry" "$to/$name exists"
       continue
     fi
@@ -228,17 +240,33 @@ migrate_dir() {
   done
   if [ "$DRY" = 1 ]; then say "remove  $src (once empty)"; return 0; fi
   rmdir -- "$src" || { fail "remove $src: not empty"; return 1; }
-  local parent; parent=$(dirname -- "$src")
-  [ "$parent" != "$HOME" ] && rmdir -- "$parent" 2>/dev/null
   return 0
 }
 
+# The parent of an emptied legacy directory goes too when that leaves it
+# empty (~/.pi).
 migrate_legacy() {
   while IFS=$'\t' read -r kind legacy dest; do
     [ "$kind" = migrate ] || continue
-    local src; src=$(expand "$legacy")
+    local src parent; src=$(expand "$legacy")
     [ -d "$src" ] && [ ! -L "$src" ] || continue
-    migrate_dir "$src" "$dest"
+    migrate_dir "$src" "$dest" || continue
+    parent=$(dirname -- "$src")
+    [ "$parent" != "$HOME" ] && rmdir -- "$parent" 2>/dev/null
+  done < <(manifest_rows)
+}
+
+# A harness with no config-dir variable reads a fixed path; once its contents
+# have migrated, that path becomes a symlink to the kit's harness directory.
+attach_harnesses() {
+  while IFS=$'\t' read -r kind path name; do
+    [ "$kind" = attach ] || continue
+    local link; link=$(expand "$path")
+    if [ -d "$link" ] && [ ! -L "$link" ]; then
+      if [ "$DRY" = 1 ]; then say "link    $link -> $KIT/$name (after migration)"; continue; fi
+      fail "attach $link: still a directory"; continue
+    fi
+    ensure_link "$link" "$KIT/$name" real 0
   done < <(manifest_rows)
 }
 
@@ -379,6 +407,8 @@ note_environment() {
 import json, os, sys
 m = json.load(open(sys.argv[1])); kit = sys.argv[2]
 for h in m.get("harnesses", []):
+    if not h.get("env"):
+        continue
     want = os.path.join(kit, h["name"])
     have = os.environ.get(h["env"])
     if not have:
@@ -391,6 +421,7 @@ PY
 check_root || { [ "$DRY" = 1 ] || exit 1; }
 ensure_bindings
 migrate_legacy
+attach_harnesses
 ensure_links
 build_and_link_tools
 install_extension_deps

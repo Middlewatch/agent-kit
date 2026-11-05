@@ -3,7 +3,7 @@
 One portable repo that is also its own install target, `~/agent-kit`.
 Components: `guidance/` (the global guide, Claude adapter, workspace
 overlays), `skills/`, `extensions/` (pi), `tools/`, `bin/` (`install`,
-`check`), and one state directory per harness (`pi/`, `claude/`, `codex/`;
+`check`), and one state directory per harness (`pi/`, `claude/`, `codex/`, `gemini/`;
 tracked links only, state gitignored). `deployments.json` is the table
 `bin/install` reads; `README.md` explains the layout and the install.
 
