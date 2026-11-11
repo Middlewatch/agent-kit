@@ -11,6 +11,7 @@ verifies the links.
 | `prefixdiff` | Find the byte where two request payloads diverge (the prompt-cache question) | `zig build` |
 | `portaudit` | Map listening sockets to their systemd unit; `--audit` for the bind-127.0.0.1 policy | script |
 | `introspect-scan` | Scan journals for skill invocations and wiki touches; the read side of the introspect sweep | script |
+| `journal-adapters` | Stop hooks that publish Claude Code and Antigravity CLI turns into the AutoJournal corpus; run by the harnesses, not linked onto PATH | script |
 
 ## Build output is not tracked
 

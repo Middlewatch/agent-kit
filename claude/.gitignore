@@ -3,3 +3,6 @@
 !.gitignore
 !CLAUDE.md
 !skills
+!hooks/
+hooks/*
+!hooks/autojournal_capture.py

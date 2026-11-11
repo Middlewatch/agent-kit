@@ -1,0 +1,11 @@
+{
+  "autojournal": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ~/agent-kit/tools/journal-adapters/antigravity.py",
+        "timeout": 30
+      }
+    ]
+  }
+}

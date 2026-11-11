@@ -1,0 +1,1 @@
+../../tools/journal-adapters/claude_code.py
