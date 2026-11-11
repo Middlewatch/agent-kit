@@ -3,7 +3,7 @@
 One portable repo that is also its own install target, `~/agent-kit`.
 Components: `guidance/` (the global guide, Claude adapter, workspace
 overlays), `skills/`, `extensions/` (pi), `tools/`, `bin/` (`install`,
-`check`), and one state directory per harness (`pi/`, `claude/`, `codex/`, `gemini/`;
+`check`), and one state directory per harness (`pi/`, `claude/`, `gemini/`;
 tracked links only, state gitignored). `deployments.json` is the table
 `bin/install` reads; `README.md` explains the layout and the install.
 
@@ -20,8 +20,8 @@ tracked links only, state gitignored). `deployments.json` is the table
   `guidance/workspaces/*/AGENTS.md`, this file) stay at or under 240 lines;
   procedures go into skills or linked documentation.
 - Pi loads the kit as a local package: the pi manifest (`package.json`)
-  declares extensions, prompts, and skills. Claude Code and Codex reach the
-  skills through the tracked `claude/skills` and `codex/skills` links. Tools
+  declares extensions, prompts, and skills. Claude Code reaches the skills
+  through the tracked `claude/skills` link. Tools
   build from their own directory with the command in `deployments.json`; a
   missing toolchain skips the tool.
 - Each tool and extension keeps its own README, tests, and design doc in its

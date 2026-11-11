@@ -24,5 +24,4 @@ work, which apply in every repository below it.
 
 `bin/install` links this file to `~/agent-kit/projects/AGENTS.md` with a
 `CLAUDE.md -> AGENTS.md` companion. Pi and Claude Code read it from any directory
-below the root. Codex stops at the git root, so a Codex user carries the same
-text after the global guide in `~/agent-kit/codex/AGENTS.md`.
+below the root.

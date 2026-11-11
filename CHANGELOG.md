@@ -74,6 +74,10 @@ semver.
   `list` called once); the pi-tui progress widget replaces it.
 - `tools/lemonade-hub-sync`: tied to one inference server's internals and
   one disk layout, so it moved to the owner's private tools repo.
+- The Codex CLI harness: the `codex/` harness directory, its `deployments.json`
+  entry, and `CODEX_HOME`. OpenAI does not tie its models to the Codex CLI, so
+  they are reached through pi and the kit no longer carries a second harness
+  for them.
 
 ## [0.1.0] - 2026-09-02
 

@@ -4,7 +4,7 @@ One portable repo that is also its own install target: a global guide,
 skills, pi extensions, prompt templates, tools, and the installer that binds
 them into each coding agent on a machine. Think of it as a dotfiles repo for
 agent harnesses. The extensions and installer target Pi; the guide and skills
-are plain markdown that Claude Code, Codex, and Antigravity CLI read through
+are plain markdown that Claude Code and Antigravity CLI read through
 tracked links.
 
 `guidance/AGENTS.md` is the owner's own guide, written in first person for the
@@ -24,7 +24,6 @@ convention around it.
   bin/                 install, check (--lint, --scan), hooks/, lint-exempt.txt
   pi/                  PI_CODING_AGENT_DIR: tracked AGENTS.md link, pi state untracked
   claude/              CLAUDE_CONFIG_DIR: tracked CLAUDE.md and skills links
-  codex/               CODEX_HOME: tracked AGENTS.md and skills links
   gemini/              ~/.gemini links here: tracked config/GEMINI.md, config/skills, config/agents
   wiki/ inbox/ journals/ reference/ projects/   bindings, made by bin/install
   MACHINE.md system-tools-index.md verification-toolbox.md   machine files
@@ -36,7 +35,7 @@ convention around it.
 
 Pi loads the kit as a local-path package (`~/agent-kit` in
 `pi/settings.json`), which gives it the extensions, prompts, and skills
-without copying. Claude Code, Codex, and Antigravity CLI read the guide and
+without copying. Claude Code and Antigravity CLI read the guide and
 skills through the links in their harness directories. Each harness directory
 tracks only those links; its `.gitignore` keeps credentials, sessions, caches,
 and settings out.
@@ -70,7 +69,6 @@ a dotfiles manager) and start a fresh session:
 ```
 PI_CODING_AGENT_DIR=$HOME/agent-kit/pi
 CLAUDE_CONFIG_DIR=$HOME/agent-kit/claude
-CODEX_HOME=$HOME/agent-kit/codex
 ```
 
 `bin/check` fails when a variable points elsewhere and warns when one is
@@ -91,7 +89,7 @@ npm for extensions that carry a lockfile. It:
 1. checks the clone sits at the manifest root, `~/agent-kit`;
 2. creates the bindings at the root;
 3. migrates the previous layout: the contents of `~/.agents`, `~/.pi/agent`,
-   `~/.claude`, `~/.codex`, and `~/.gemini` move into the root and the harness
+   `~/.claude`, and `~/.gemini` move into the root and the harness
    directories (a subdirectory the kit already has, such as `gemini/config`,
    is merged entry by entry), symlinks of the old layout are dropped (the
    tracked tree provides them), the emptied dot-directories are removed, and

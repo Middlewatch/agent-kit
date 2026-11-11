@@ -1,1 +1,0 @@
-../guidance/AGENTS.md

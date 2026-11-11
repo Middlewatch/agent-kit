@@ -18,7 +18,7 @@ for installation and the smoke test.
 
 ## Why this exists
 
-House skills are served to Claude Code, Pi, and Codex from one source. Several of them now tell the agent to keep
+House skills are served to Claude Code and Pi from one source. Several of them now tell the agent to keep
 bulky output out of its transcript: write the full thing to a file, print a
 short summary, cite the path. That instruction matters because cost tracks
 context size times turn count, and transcripts that swallow gate output drift

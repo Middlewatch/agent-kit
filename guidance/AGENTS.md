@@ -167,8 +167,7 @@ failures, or unresolved concerns justify it.
 `guidance/`, `skills/`, `extensions/`, and `tools/` it holds the named
 locations where documentation lives (`wiki`, `inbox`, `journals`, `reference`,
 `projects`, plus any added locally), each a symlink to wherever that lives on
-this machine, and one state directory per harness (`pi/`, `claude/`, `codex/`,
-`gemini/`).
+this machine, and one state directory per harness (`pi/`, `claude/`, `gemini/`).
 `~/agent-kit/guidance/LOCATIONS.md` defines them; read it before writing
 outside the current repo. Machine facts (hostname, hardware, local services,
 other roots) live in the untracked `~/agent-kit/MACHINE.md`; read it when a task

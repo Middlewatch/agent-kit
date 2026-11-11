@@ -8,7 +8,6 @@
   "harnesses": [
     {"name": "pi", "env": "PI_CODING_AGENT_DIR", "legacy": "~/.pi/agent"},
     {"name": "claude", "env": "CLAUDE_CONFIG_DIR", "legacy": "~/.claude"},
-    {"name": "codex", "env": "CODEX_HOME", "legacy": "~/.codex"},
     {"name": "gemini", "link": "~/.gemini"}
   ],
   "legacy_bindings": "~/.agents",

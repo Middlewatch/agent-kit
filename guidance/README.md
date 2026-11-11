@@ -3,15 +3,14 @@
 The model-facing instruction layer of the kit. Every file an agent loads
 globally or reads by reference lives here, so a stray instruction is edited in
 one place instead of traced across the filesystem. Each harness directory
-(`pi/`, `claude/`, `codex/`) carries tracked links to the guide and adapter;
+(`pi/`, `claude/`, `gemini/`) carries tracked links to the guide and adapter;
 everything else here is read by `~/agent-kit/guidance/...` path or linked by
 hand where it applies.
 
 ## AGENTS.md: the global guide
 
-Loaded into every agent session: `pi/AGENTS.md` and `codex/AGENTS.md` link to
-it directly and Claude Code reaches it through the `CLAUDE.md` adapter's
-import. If you forked the
+Loaded into every agent session: `pi/AGENTS.md` links to it directly and
+Claude Code reaches it through the `CLAUDE.md` adapter's import. If you forked the
 kit, this file is yours: it describes the owner who wrote it, so rewrite it
 front to back to describe yourself. Write it by hand and let agents edit it
 sparingly, if at all. Use it to seed behavior preferences and the instructions
@@ -77,4 +76,4 @@ editable place. Which roots exist on a given machine is a `MACHINE.md` fact.
 file beside it is `rules-drop.txt`: the `prompt-sections` extension removes each stock rule it names, one per
 line, from pi's `<rules>` section, so a stock line that pulls against the
 guide ("Be concise", "ask whenever underspecified") stops reaching the model.
-Claude Code and Codex keep their own system prompts and read the guide alone.
+Claude Code keeps its own system prompt and reads the guide alone.
