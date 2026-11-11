@@ -283,9 +283,9 @@ Artifact: `--sync` converges a deliberately staled fixture; dotfiles
 
 ### S6. Cutover and publish
 
-Work: merge `restructure` to `main`; `chezmoi apply` on willow; `bin/install
---overlay ~/.agentkit`; repeat on battlestation, stealth, the phone; flip
-visibility per O6; republish with an adopter-facing README.
+Work: merge `restructure` to `main`; `chezmoi apply` on the first machine;
+`bin/install --overlay ~/.agentkit`; repeat on each other machine and the
+phone; flip visibility per O6; republish with an adopter-facing README.
 Artifact: `bin/check` green on every machine; the live kit is the merged
 tree; the staging worktree removed.
 
