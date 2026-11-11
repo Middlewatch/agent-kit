@@ -5,3 +5,5 @@
 config/*
 !config/GEMINI.md
 !config/skills
+!config/agents/
+!config/agents/*.md

@@ -25,7 +25,7 @@ convention around it.
   pi/                  PI_CODING_AGENT_DIR: tracked AGENTS.md link, pi state untracked
   claude/              CLAUDE_CONFIG_DIR: tracked CLAUDE.md and skills links
   codex/               CODEX_HOME: tracked AGENTS.md and skills links
-  gemini/              ~/.gemini links here: tracked config/GEMINI.md and config/skills
+  gemini/              ~/.gemini links here: tracked config/GEMINI.md, config/skills, config/agents
   wiki/ inbox/ journals/ reference/ projects/   bindings, made by bin/install
   MACHINE.md system-tools-index.md verification-toolbox.md   machine files
   deployments.json     root, bindings, harnesses, links, tools; bin/install reads it
