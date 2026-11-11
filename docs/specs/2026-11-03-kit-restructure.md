@@ -16,7 +16,7 @@ each model receives is composed from shared sections with per-family,
 per-harness, and per-host overrides rather than hand-forked copies.
 
 The end state the owner named: working in a vendor harness (Claude Code,
-Codex, Antigravity CLI) feels like the same system as pi, with the harness
+Antigravity CLI) feels like the same system as pi, with the harness
 treated as part of the model rather than a separate environment.
 
 ## Success criteria
@@ -74,19 +74,18 @@ treated as part of the model rather than a separate environment.
   time, the design has failed (ADR 0003 records why).
 - D3. Secrets. Static API keys travel age-encrypted in dotfiles
   (`encrypted_` prefix) and render into the overlay at mode 0600. OAuth
-  credentials (`pi/auth.json`, `claude/.credentials.json`,
-  `codex/auth.json`, agy's token) are never synced; each machine logs in
-  once.
+  credentials (`pi/auth.json`, `claude/.credentials.json`, agy's token) are
+  never synced; each machine logs in once.
 - D4. npm exit. The installer runs no npm step; extension lockfiles are
-  development-only. Owner packages load through pi `git:` sources. Codex
-  installs from its GitHub release archive. Pi installs through its own
-  installer, which uses npm internally; that is the accepted floor.
+  development-only. Owner packages load through pi `git:` sources. Pi
+  installs through its own installer, which uses npm internally; that is the
+  accepted floor.
 - D5. Guidance variation by composition. The guide and each skill are
   directories of ordered section files. A variant is a sibling file with a
   qualifier; lookup is most-specific-wins. A python renderer in the kit
   composes targets; no template language. Axes: model family (claude,
   openai, gemini, deepseek, kimi, glm, muse, grok, extensible), harness
-  (pi, claude-code, codex, agy), host role (server, desktop, phone). The
+  (pi, claude-code, agy), host role (server, desktop, phone). The
   phone is a role row, not a fork.
 - D6. Harness overrides are additions more often than rewordings, so a
   section file that exists only with a qualifier is included when the
@@ -106,8 +105,7 @@ Verified in the 2026-11-03 sessions; version-stamped facts drift.
   TypeScript directly.
 - `https://pi.dev/install.sh` is an npm-based installer that fetches a
   standalone node 22 when none is present. There is no node-free pi.
-- Codex releases ship `codex-x86_64-unknown-linux-musl.tar.gz` (rust-v0.166.0
-  on 2026-11-03). Claude Code uses its native installer
+- Claude Code uses its native installer
   (`~/.local/share/claude/versions/`). agy is a standalone binary.
 - Termux packages chezmoi and nodejs (`termux-packages/packages/chezmoi`,
   `.../nodejs`). Claude Code under Termux via npm is unverified.
@@ -148,7 +146,6 @@ Verified in the 2026-11-03 sessions; version-stamped facts drift.
   prompts/
   harness/pi/settings.json    rendered per machine by chezmoi
   harness/claude/settings.json
-  harness/codex/config.toml
   harness/gemini/mcp_config.json
   deployments.local.json      bindings, advertised tools, recipes by role
   families.toml               provider/model -> family additions
@@ -165,8 +162,8 @@ sections (kit scaffold, overlaid by ~/.agentkit/guide)
   -> harness links: claude/CLAUDE.md -> ../build/claude-code/AGENTS.md ...
 ```
 
-Targets: one per single-vendor harness per role (`claude-code`, `codex`,
-`agy`, each with a role suffix when a role override exists), plus pi's base
+Targets: one per single-vendor harness per role (`claude-code`, `agy`, each
+with a role suffix when a role override exists), plus pi's base
 target per role. Pi selects per family at runtime: a kit extension composes
 the guide section for the session's family on `before_agent_start`, so a
 `/model` switch gets the right wording without a re-render.
@@ -227,12 +224,12 @@ kit's scaffold at every step.
 
 ### S1. npm exit
 
-Inputs: D4, the dev-only lockfile fact, codex release asset names.
+Inputs: D4, the dev-only lockfile fact.
 Work: remove the extension npm step from `bin/install`; `npm ci` moves to
 a documented test-time command per extension; pi settings template uses
 `git:github.com/Middlewatch/<pkg>` sources with a local override for dev
 checkouts; `deployments.json` harness entries gain `install`, `update`,
-and `version` fields with codex as a release archive. Prerequisite: commit
+and `version` fields. Prerequisite: commit
 the uncommitted gemini-harness work on `main` so the `restructure` branch
 starts from it.
 Artifact: branch `restructure` with S1 committed; the three kit gates pass
@@ -256,7 +253,7 @@ check); first real override authored for one family with its reason line.
 
 Inputs: D2, D3, overlay layout proposal.
 Work: `bin/install --overlay DIR`; settings render from kit template plus
-overlay file for pi, Claude Code, Codex, agy; `bin/check` verifies the
+overlay file for pi, Claude Code, agy; `bin/check` verifies the
 overlay (present, rendered, permissions on secrets); fixture kit gains an
 overlay fixture.
 Artifact: fixture install with an overlay reproduces a configured harness
