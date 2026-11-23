@@ -51,8 +51,14 @@ spend on its own second attempt.
 HTML is reduced to text: scripts, styles, and the head are dropped, headings
 and list items get a marker, and `<pre>` keeps its line structure inside a
 fence. JSON is re-indented so truncation cuts on a line instead of returning
-nothing for a one-line body. Binary content types and bodies over 8 MB are
+nothing for a one-line body. A PDF is converted with poppler's `pdftotext`
+when it is installed. Other binary content types and bodies over 8 MB are
 refused with a pointer to bash.
+
+A fetch that yields nothing fails rather than succeeding empty: a page whose
+converted text is empty (a script-rendered shell) and a short page titled like
+a bot challenge both return an error that says why. A short page carrying a
+meta refresh is followed once to its target.
 
 `links: true` keeps link targets as `[text](url)`, with same-site targets
 written as paths. Links are opt-in because they cost a median 3.4 KB per page

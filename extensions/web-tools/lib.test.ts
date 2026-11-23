@@ -8,6 +8,7 @@ import {
   formatSearch,
   htmlTitle,
   htmlToText,
+  metaRefreshTarget,
   prettyJson,
   relaxQuery,
   truncateText,
@@ -191,9 +192,50 @@ test("webFetch converts by content type and refuses binaries", async () => {
   const api = fakeFetch({ "j.example": [200, '{"a":1}'] }, { "content-type": "application/json" });
   assert.equal((await webFetch("https://j.example/", { timeoutMs: 1000, fetchImpl: api.impl })).text, '{\n  "a": 1\n}');
 
-  const pdf = fakeFetch({ "p.example": [200, "%PDF"] }, { "content-type": "application/pdf" });
-  await assert.rejects(webFetch("https://p.example/", { timeoutMs: 1000, fetchImpl: pdf.impl }), /Unsupported content type application\/pdf/);
+  const zip = fakeFetch({ "z.example": [200, "PK"] }, { "content-type": "application/zip" });
+  await assert.rejects(webFetch("https://z.example/", { timeoutMs: 1000, fetchImpl: zip.impl }), /Unsupported content type application\/zip/);
 
   const missing = fakeFetch({ "m.example": [404, ""] });
   await assert.rejects(webFetch("https://m.example/x", { timeoutMs: 1000, fetchImpl: missing.impl }), /HTTP 404/);
+});
+
+test("a PDF is read through the converter, and one without a text layer fails", async () => {
+  const pdf = fakeFetch({ "p.example": [200, "%PDF-1.7"] }, { "content-type": "application/pdf" });
+  const seen: number[] = [];
+  const pdfImpl = async (bytes: Uint8Array) => {
+    seen.push(bytes.length);
+    return "Page one\n\n\n\n\fPage two\n";
+  };
+  const out = await webFetch("https://p.example/a.pdf", { timeoutMs: 1000, fetchImpl: pdf.impl, pdfImpl });
+  assert.deepEqual({ text: out.text, contentType: out.contentType, seen }, { text: "Page one\n\nPage two", contentType: "application/pdf", seen: [8] });
+  await assert.rejects(webFetch("https://p.example/a.pdf", { timeoutMs: 1000, fetchImpl: pdf.impl, pdfImpl: async () => " \f\n" }), /PDF with no text layer/);
+  await assert.rejects(webFetch("https://p.example/a.pdf", { raw: true, timeoutMs: 1000, fetchImpl: pdf.impl, pdfImpl }), /Unsupported content type application\/pdf/);
+});
+
+test("a page with no readable text or a bot challenge fails instead of succeeding empty", async () => {
+  const html = { "content-type": "text/html" };
+  const shell = fakeFetch({ "s.example": [200, "<title>Reddit</title><div id=app></div><script>boot()</script>"] }, html);
+  await assert.rejects(webFetch("https://s.example/", { timeoutMs: 1000, fetchImpl: shell.impl }), /returned no readable text \(title "Reddit"\): the page is probably rendered by JavaScript/);
+  assert.match((await webFetch("https://s.example/", { raw: true, timeoutMs: 1000, fetchImpl: shell.impl })).text, /boot\(\)/, "raw still returns the body");
+
+  const wall = fakeFetch({ "w.example": [200, "<title>Just a moment...</title><p>Checking your browser before accessing the site.</p>"] }, html);
+  await assert.rejects(webFetch("https://w.example/", { timeoutMs: 1000, fetchImpl: wall.impl }), /answered with a bot challenge \(title "Just a moment..."\)/);
+
+  const article = fakeFetch({ "a.example": [200, `<title>Access denied: a history</title><p>${"word ".repeat(600)}</p>`] }, html);
+  assert.equal((await webFetch("https://a.example/", { timeoutMs: 1000, fetchImpl: article.impl })).title, "Access denied: a history", "a long page with a challenge-like title is content");
+});
+
+test("a meta-refresh stub is followed once to its target", async () => {
+  assert.equal(metaRefreshTarget('<meta http-equiv="refresh" content="0;url=/docs/sdk/overview">', "https://r.example/docs/sdk/"), "https://r.example/docs/sdk/overview");
+  assert.equal(metaRefreshTarget("<meta content='5; URL=https://o.example/x?a=1&amp;b=2' http-equiv=refresh>", "https://r.example/"), "https://o.example/x?a=1&b=2");
+  assert.equal(metaRefreshTarget('<meta http-equiv="refresh" content="30">', "https://r.example/"), undefined, "a timed reload names no target");
+
+  const stub = '<title>Redirecting to: /new</title><meta http-equiv="refresh" content="0;url=https://t.example/new"><p>Redirecting</p>';
+  const hop = fakeFetch({ "r.example": [200, stub], "t.example": [200, "<title>New</title><p>The moved page.</p>"] }, { "content-type": "text/html" });
+  const out = await webFetch("https://r.example/old", { timeoutMs: 1000, fetchImpl: hop.impl });
+  assert.deepEqual({ title: out.title, text: out.text, hosts: hop.calls.map((call) => call.split(" ")[0]) }, { title: "New", text: "The moved page.", hosts: ["r.example", "t.example"] });
+
+  const loop = fakeFetch({ "r.example": [200, stub], "t.example": [200, stub.replace("t.example/new", "r.example/old")] }, { "content-type": "text/html" });
+  assert.equal((await webFetch("https://r.example/old", { timeoutMs: 1000, fetchImpl: loop.impl })).text, "Redirecting", "a second stub is returned, not followed");
+  assert.equal(loop.calls.length, 2);
 });

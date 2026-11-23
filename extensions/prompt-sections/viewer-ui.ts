@@ -29,7 +29,7 @@ export class PromptViewer implements Component {
   private tab = 0;
   private view: PromptView;
   private offset = 0;
-  private body: { width: number; lines: string[] } | null = null;
+  private body: { width: number; lines: readonly string[] } | null = null;
   private pageHeight = 1;
   private maxOffset = 0;
 

@@ -27,7 +27,7 @@ export interface SelectionRange {
 
 /** The slice of a component this module reads; every field but `render` is optional. */
 interface Renderable {
-	render(width: number): string[];
+	render(width: number): readonly string[];
 	children?: Renderable[];
 	paddingX?: number;
 	paddingY?: number;
@@ -39,7 +39,7 @@ interface Renderable {
 interface Leaf {
 	component: Renderable;
 	rowStart: number;
-	lines: string[];
+	lines: readonly string[];
 	/** Columns the enclosing Box padding adds to the left of this leaf's lines. */
 	colOffset: number;
 	width: number;
@@ -53,7 +53,7 @@ const isMarkdown = (component: Renderable): boolean =>
 	typeof component.theme?.codeBlock === "function";
 
 /** First offset at or after `from` where `child` appears verbatim inside `parent`. */
-function locate(parent: string[], child: string[], from: number): number | undefined {
+function locate(parent: readonly string[], child: readonly string[], from: number): number | undefined {
 	for (let offset = from; offset + child.length <= parent.length; offset++) {
 		if (child.every((line, index) => parent[offset + index] === line)) return offset;
 	}

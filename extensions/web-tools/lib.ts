@@ -3,6 +3,7 @@
  * so `node --test lib.test.ts` runs without an install.
  */
 
+import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -287,6 +288,11 @@ export const FETCH_MAX_BYTES = 50 * 1024;
 const DOWNLOAD_MAX_BYTES = 8 * 1024 * 1024;
 const USER_AGENT = "Mozilla/5.0 (compatible; pi-web-tools/1.0)";
 const BINARY_TYPE = /^(image|video|audio|font)\/|^application\/(pdf|zip|gzip|octet-stream|x-tar|wasm)/i;
+/** Titles of the interstitials bot walls serve with a 200 in place of the page. */
+const CHALLENGE_TITLE = /^(just a moment|client challenge|attention required|access denied|security check|are you a robot|verif(y|ying) (you are|that you are) human)/i;
+const CHALLENGE_MAX_BYTES = 2048;
+/** A page this short that carries a meta refresh is a redirect stub, not content. */
+const REDIRECT_STUB_MAX_BYTES = 500;
 
 function isPrivateHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
@@ -410,10 +416,55 @@ export interface FetchOutcome {
   text: string;
 }
 
-export async function webFetch(
-  raw: string,
-  options: { raw?: boolean; links?: boolean; timeoutMs: number; signal?: AbortSignal; fetchImpl?: typeof fetch },
-): Promise<FetchOutcome> {
+/** Target of `<meta http-equiv="refresh" content="N; url=...">`, resolved against `base`. */
+export function metaRefreshTarget(html: string, base: string): string | undefined {
+  const tag = /<meta\b[^>]*http-equiv\s*=\s*["']?refresh["']?[^>]*>/i.exec(html)?.[0];
+  const target = tag && /content\s*=\s*["']?\s*\d+\s*;\s*url\s*=\s*['"]?([^"'>\s]+)/i.exec(tag)?.[1];
+  if (!target) return undefined;
+  try {
+    return new URL(decodeEntities(target), base).toString();
+  } catch {
+    return undefined;
+  }
+}
+
+/** PDF bytes to text through poppler's `pdftotext`, which reads stdin and keeps the page layout. */
+export function pdfToText(bytes: Uint8Array): Promise<string> {
+  return new Promise((resolveText, reject) => {
+    const child = spawn("pdftotext", ["-layout", "-", "-"], { stdio: ["pipe", "pipe", "pipe"] });
+    const out: Buffer[] = [];
+    let err = "";
+    child.stdout.on("data", (chunk: Buffer) => out.push(chunk));
+    child.stderr.on("data", (chunk: Buffer) => { err = (err + chunk.toString()).slice(0, 500); });
+    child.on("error", (error: NodeJS.ErrnoException) => {
+      reject(new Error(error.code === "ENOENT" ? "Unsupported content type application/pdf: pdftotext is not installed. Download the file with bash instead." : `pdftotext failed: ${error.message}`));
+    });
+    child.on("close", (code) => {
+      if (code === 0) resolveText(Buffer.concat(out).toString("utf8"));
+      else reject(new Error(`pdftotext failed (exit ${code}): ${err.trim() || "no message"}`));
+    });
+    // A pdftotext that exits early closes its stdin; the close handler reports it.
+    child.stdin.on("error", () => {});
+    child.stdin.end(bytes);
+  });
+}
+
+export interface FetchOptions {
+  raw?: boolean;
+  links?: boolean;
+  timeoutMs: number;
+  signal?: AbortSignal;
+  fetchImpl?: typeof fetch;
+  pdfImpl?: (bytes: Uint8Array) => Promise<string>;
+}
+
+/**
+ * Fetch one URL as text. A converted page that carries nothing fails instead
+ * of succeeding empty, so the caller moves on rather than reading a blank
+ * result: over 45 days of session logs 15 of 161 successful fetches returned
+ * under 300 bytes, mostly script-rendered shells and bot challenges.
+ */
+export async function webFetch(raw: string, options: FetchOptions, redirected = false): Promise<FetchOutcome> {
   const url = assertFetchable(raw);
   const deadline = AbortSignal.timeout(options.timeoutMs);
   const signal = options.signal ? AbortSignal.any([options.signal, deadline]) : deadline;
@@ -431,19 +482,38 @@ export async function webFetch(
   if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText} for ${url}`);
   const contentType = (response.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
   const length = Number(response.headers.get("content-length") ?? 0);
-  if (BINARY_TYPE.test(contentType) || length > DOWNLOAD_MAX_BYTES) {
+  const pdf = contentType === "application/pdf" && !options.raw;
+  const binary = BINARY_TYPE.test(contentType) && !pdf;
+  if (binary || length > DOWNLOAD_MAX_BYTES) {
     await response.body?.cancel().catch(() => {});
     throw new Error(
-      BINARY_TYPE.test(contentType)
+      binary
         ? `Unsupported content type ${contentType}: web_fetch reads text. Download the file with bash instead.`
         : `Body is ${length} bytes, over the ${DOWNLOAD_MAX_BYTES}-byte limit. Download the file with bash instead.`,
     );
   }
-  const body = await response.text();
   const finalUrl = response.url || url.toString();
+  if (pdf) {
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length > DOWNLOAD_MAX_BYTES) throw new Error(`Body is ${bytes.length} bytes, over the ${DOWNLOAD_MAX_BYTES}-byte limit. Download the file with bash instead.`);
+    const text = (await (options.pdfImpl ?? pdfToText)(bytes)).replace(/\f/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    if (!text) throw new Error(`${finalUrl} is a PDF with no text layer (scanned pages); web_fetch cannot read it.`);
+    return { url: finalUrl, contentType, text };
+  }
+  const body = await response.text();
   if (options.raw) return { url: finalUrl, contentType, text: body };
   if (contentType.includes("html")) {
-    return { url: finalUrl, title: htmlTitle(body), contentType, text: htmlToText(body, { base: finalUrl, links: options.links }) };
+    const title = htmlTitle(body);
+    const text = htmlToText(body, { base: finalUrl, links: options.links });
+    const size = Buffer.byteLength(text, "utf8");
+    const refresh = size < REDIRECT_STUB_MAX_BYTES && !redirected ? metaRefreshTarget(body, finalUrl) : undefined;
+    if (refresh && refresh !== finalUrl) return webFetch(refresh, options, true);
+    const named = title ? ` (title "${title}")` : "";
+    if (!text) throw new Error(`${finalUrl} returned no readable text${named}: the page is probably rendered by JavaScript, which web_fetch does not run.`);
+    if (title && CHALLENGE_TITLE.test(title) && size < CHALLENGE_MAX_BYTES) {
+      throw new Error(`${finalUrl} answered with a bot challenge${named} instead of the page; web_fetch cannot pass it.`);
+    }
+    return { url: finalUrl, title, contentType, text };
   }
   if (contentType.includes("json")) return { url: finalUrl, contentType, text: prettyJson(body) };
   return { url: finalUrl, contentType, text: body };

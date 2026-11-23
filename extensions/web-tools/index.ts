@@ -75,7 +75,7 @@ export default function webTools(pi: ExtensionAPI): void {
   pi.registerTool({
     name: "web_fetch",
     label: "Web Fetch",
-    description: `Fetch an http(s) URL as text. HTML is reduced to text and JSON is indented. Output over ${FETCH_MAX_BYTES / 1024} KB is cut and the full text saved to a file.`,
+    description: `Fetch an http(s) URL as text. HTML is reduced to text, JSON is indented, and PDF text is extracted. Output over ${FETCH_MAX_BYTES / 1024} KB is cut and the full text saved to a file.`,
     promptSnippet: "Fetch and read content from a specific URL",
     promptGuidelines: [
       "Use web_fetch to read the full content of a specific URL.",

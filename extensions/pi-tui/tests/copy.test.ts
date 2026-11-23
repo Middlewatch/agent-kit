@@ -36,7 +36,7 @@ const COMMAND = "rsync -avz --delete --exclude node_modules --exclude .git ~/pro
 const WIDTH = 60;
 
 /** An assistant turn the way pi nests it: message container → content container → Markdown(pad 1). */
-function assistantTurn(markdown: string, markdownTheme: MarkdownTheme = theme): { root: Container; lines: string[] } {
+function assistantTurn(markdown: string, markdownTheme: MarkdownTheme = theme): { root: Container; lines: readonly string[] } {
 	const root = new Container();
 	const message = new Container();
 	const content = new Container();
@@ -46,7 +46,7 @@ function assistantTurn(markdown: string, markdownTheme: MarkdownTheme = theme): 
 	return { root, lines: root.render(WIDTH) };
 }
 
-const findRow = (lines: string[], needle: string): number => {
+const findRow = (lines: readonly string[], needle: string): number => {
 	const row = lines.findIndex((line) => line.includes(needle));
 	if (row < 0) throw new Error(`no row containing ${needle}`);
 	return row;
