@@ -60,6 +60,8 @@ function secretReason(candidate: string): string | undefined {
 export interface ResolveScopeOptions {
   required?: boolean;
   homeDirectory?: string;
+  /** Directories under a hidden home tree that a scope may still enter. */
+  allowedHiddenRoots?: readonly string[];
 }
 
 export function resolveScope(cwd: string, requested: string | undefined, options?: ResolveScopeOptions): PathDecision {
@@ -90,7 +92,14 @@ export function resolveScope(cwd: string, requested: string | undefined, options
     }
     if (isInside(home, scopeRoot)) {
       const homeSegments = relative(home, scopeRoot).split(sep).filter(Boolean);
-      if (homeSegments[0]?.startsWith(".")) {
+      const exempt = (options?.allowedHiddenRoots ?? []).some((root) => {
+        try {
+          return isInside(realpathSync(root), scopeRoot);
+        } catch {
+          return false;
+        }
+      });
+      if (homeSegments[0]?.startsWith(".") && !exempt) {
         return { allowed: false, reason: `delegation cannot mount hidden home tree home/${homeSegments[0]}` };
       }
     }

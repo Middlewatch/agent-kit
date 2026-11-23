@@ -1,5 +1,18 @@
 {
-  "scout": { "model": "openai-codex/gpt-6-astra", "thinking": "low" },
-  "analyst": { "model": "openai-codex/gpt-6-astra", "thinking": "low" },
-  "judge": { "model": "openai-codex/gpt-6-astra", "thinking": "xhigh" }
+  "extensions": {
+    "pi-with-claude": "~/agent-kit/projects/pi-with-claude",
+    "hyper": "~/agent-kit/pi/npm/node_modules/@charmland/pi-hyper-provider"
+  },
+  "scout": {
+    "models": ["openai/gpt-6.2-astra", "pi-with-claude/haiku", "hyper/glm-5.3-flash", "opencode-go/kimi-k3.1-pro"],
+    "thinking": "low"
+  },
+  "analyst": {
+    "models": ["openai/gpt-6.2-astra", "pi-with-claude/sonnet", "hyper/glm-5.3", "opencode-go/kimi-k3.1-pro"],
+    "thinking": "low"
+  },
+  "judge": {
+    "models": ["openai/gpt-6.2-astra", "pi-with-claude/opus", "hyper/qwen4-max", "opencode-go/kimi-k3.1-pro"],
+    "thinking": "xhigh"
+  }
 }

@@ -1,15 +1,14 @@
 # Contributing
 
-This repository is a working agent kit first and a shared artifact second, so
-the bar for changes is that they keep the installed kit honest.
+This repository is a working agent kit first and a shared artifact second, changes should keep the kit honest about its intentions. .
 
 ## Setup
 
 ```bash
 git clone https://github.com/Middlewatch/agent-kit.git
 cd agent-kit
-git config core.hooksPath bin/hooks   # pre-push runs the gates below
-bin/install --dry-run                 # shows what a real install would link
+git config core.hooksPath bin/hooks  
+bin/install --dry-run                 
 ```
 
 `bin/install` needs bash 4+, GNU coreutils, and python3. Zig 0.16.0 builds the
@@ -50,6 +49,4 @@ tracked files; `bin/check --lint` is the gate.
 ## Releases
 
 Versions follow semver in `package.json`, with a matching `CHANGELOG.md`
-entry and an annotated `v<version>` tag. The npm package is
-`@middlewatch/pi-agent-kit`, published from the tagged tree with
-`npm publish --access public`.
+entry and an annotated `v<version>` tag. 

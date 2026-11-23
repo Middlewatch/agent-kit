@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import "./tiers-fixture.ts";
 import agentDelegate from "../index.ts";
 
 const MAX_RESULT_BYTES = 24 * 1024;

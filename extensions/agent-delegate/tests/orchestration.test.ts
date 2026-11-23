@@ -14,7 +14,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { FIRST_ROUTE, SECOND_ROUTE, STUB_PROVIDER_EXTENSION } from "./tiers-fixture.ts";
 import agentDelegate from "../index.ts";
+import { resolveScope } from "../src/scope.ts";
 
 const STUB_SOURCE = `import { appendFileSync } from "node:fs";
 import { spawn, execFileSync } from "node:child_process";
@@ -84,18 +86,26 @@ switch (mode) {
     assistant("x".repeat(24 * 1024));
     break;
   case "grounded-prose":
-    marker("provenance", JSON.stringify({ tool: "inspect_read", target: "src/app.ts", status: "ok", truncated: false, sha256: "a".repeat(64), references: [{ kind: "file", target: "src/app.ts", startLine: 10, endLine: 20 }] }));
+    marker("provenance", JSON.stringify({ tool: "inspect_read", target: "src/app.ts", status: "ok", truncated: false, sha256: "a".repeat(64) }));
     assistant("The defect is visible at src/app.ts:12.");
     break;
   case "grounded-mixed":
-    marker("provenance", JSON.stringify({ tool: "inspect_read", target: "src/app.ts", status: "ok", truncated: false, sha256: "a".repeat(64), references: [] }));
-    marker("provenance", JSON.stringify({ tool: "inspect_grep", target: "src", status: "ok", truncated: false, sha256: "b".repeat(64), references: [] }));
-    marker("provenance", JSON.stringify({ tool: "inspect_read", target: "src/missing.ts", status: "error", truncated: false, sha256: "c".repeat(64), references: [] }));
-    marker("provenance", JSON.stringify({ tool: "inspect_read", target: "src/app.ts", status: "ok", truncated: false, sha256: "a".repeat(64), references: [] }));
+    marker("provenance", JSON.stringify({ tool: "inspect_read", target: "src/app.ts", status: "ok", truncated: false, sha256: "a".repeat(64) }));
+    marker("provenance", JSON.stringify({ tool: "inspect_grep", target: "src", status: "ok", truncated: false, sha256: "b".repeat(64) }));
+    marker("provenance", JSON.stringify({ tool: "inspect_read", target: "src/missing.ts", status: "error", truncated: false, sha256: "c".repeat(64) }));
+    marker("provenance", JSON.stringify({ tool: "inspect_read", target: "src/app.ts", status: "ok", truncated: false, sha256: "a".repeat(64) }));
     assistant("Read src/app.ts; src/missing.ts does not exist.");
     break;
-  case "ungrounded-prose":
-    assistant("The defect is visible at src/invented.ts:99 and https://invented.example/fact");
+  case "first-route-dead":
+    if (process.argv[process.argv.indexOf("--model") + 1] === "stub/first") {
+      process.stderr.write("No API key found for stub.\\n");
+      process.exit(1);
+    }
+    assistant(JSON.stringify({ finding: "second route finding", sourceUrl: "https://example.test/second" }));
+    break;
+  case "every-route-dead":
+    process.stderr.write("You have hit your usage limit.\\n");
+    process.exit(1);
     break;
   case "multi-partial":
     assistant("first useful finding at src/first.ts:1");
@@ -382,7 +392,7 @@ test("record written on failure path with brief verbatim", async () => {
     assert.ok(record.failureCause, "failure cause set on the failure path");
     assert.deepEqual(record.capabilitySet, ["web_search", "web_fetch"]);
     assert.equal(record.profile, "research");
-    assert.equal(record.model, "openai-codex/gpt-6-astra");
+    assert.equal(record.model, FIRST_ROUTE);
     assert.equal(record.thinking, "low", "failed calls also retain the resolved reasoning level");
     assert.ok(record.startedAt && record.endedAt && record.durationMs >= 0);
   } finally {
@@ -397,15 +407,15 @@ test("tier and thinking overrides route the child argv and land in the record", 
   try {
     const result = await callDelegate({ profile: "research", label: "routed-child", tier: "judge", thinking: "low", resultSchema: TINY_SCHEMA });
     assert.equal(result.details.tier, "judge");
-    assert.equal(result.details.model, "openai-codex/gpt-6-astra");
+    assert.equal(result.details.model, FIRST_ROUTE);
     assert.equal(result.details.thinking, "low");
     const argv = JSON.parse(readFileSync(argvFile, "utf8").trim().split("\n")[0]);
     const argAfter = (flag: string) => argv[argv.indexOf(flag) + 1];
-    assert.equal(argAfter("--model"), "openai-codex/gpt-6-astra", "the resolved tier slug reaches the child argv");
+    assert.equal(argAfter("--model"), FIRST_ROUTE, "the resolved tier slug reaches the child argv");
     assert.equal(argAfter("--thinking"), "low", "the thinking override reaches the child argv");
     const record = readRecords(env.recordsDir).at(-1);
     assert.equal(record.tier, "judge");
-    assert.equal(record.model, "openai-codex/gpt-6-astra");
+    assert.equal(record.model, FIRST_ROUTE);
     assert.equal(record.thinking, "low");
   } finally {
     env.restore();
@@ -415,7 +425,7 @@ test("tier and thinking overrides route the child argv and land in the record", 
 test("tool schema exposes xhigh and use-case routing guidance", () => {
   assert.deepEqual(delegateTool.parameters.properties.thinking.enum, ["low", "medium", "high", "xhigh"]);
   assert.equal("model" in delegateTool.parameters.properties, false, "model slugs remain extension-owned");
-  assert.match(delegateTool.parameters.properties.tier.description, /gpt-6-astra/);
+  assert.doesNotMatch(delegateTool.parameters.properties.tier.description, /stub\/|gpt|astra/, "the tier text names no model, so it cannot go stale");
   assert.match(delegateTool.parameters.properties.thinking.description, /competing explanations/);
 });
 
@@ -441,10 +451,10 @@ test("profile and role defaults reach child argv, result details, and durable re
     for (const { params, tier, thinking } of cases) {
       const result = await callDelegate({ ...params, scope: ".", resultSchema: TINY_SCHEMA });
       const argv = JSON.parse(readFileSync(argvFile, "utf8").trim().split("\n").at(-1)!);
-      assert.equal(argv[argv.indexOf("--model") + 1], "openai-codex/gpt-6-astra");
+      assert.equal(argv[argv.indexOf("--model") + 1], FIRST_ROUTE);
       assert.equal(argv[argv.indexOf("--thinking") + 1], thinking);
       for (const actual of [result.details, readRecords(env.recordsDir).at(-1)]) {
-        assert.equal(actual.model, "openai-codex/gpt-6-astra");
+        assert.equal(actual.model, FIRST_ROUTE);
         assert.equal(actual.tier, tier);
         assert.equal(actual.thinking, thinking);
       }
@@ -494,7 +504,7 @@ test("the refuter escalates to judge by default and call params still override",
     const result = await callDelegate({ agent: "refuter", label: "refuter-child", resultSchema: TINY_SCHEMA });
     assert.equal(result.details.profile, "research", "the refuter rides the research profile");
     assert.equal(result.details.tier, "judge");
-    assert.equal(result.details.model, "openai-codex/gpt-6-astra");
+    assert.equal(result.details.model, FIRST_ROUTE);
     assert.equal(result.details.thinking, "xhigh");
     const overridden = await callDelegate({ agent: "refuter", label: "refuter-low", resultSchema: TINY_SCHEMA, thinking: "medium" });
     assert.equal(overridden.details.thinking, "medium", "the call's thinking wins over the definition default");
@@ -565,7 +575,7 @@ test("a writable agent works on a delegate branch worktree and reports it", asyn
     assert.notEqual(writer.worktreePath, fixture.repo, "the child worked in the worktree, not the scope repo");
     const record = readRecords(env.recordsDir).at(-1);
     assert.equal(record.writer.branch, writer.branch);
-    assert.equal(record.model, "openai-codex/gpt-6-astra");
+    assert.equal(record.model, FIRST_ROUTE);
     assert.equal(record.thinking, "low");
     assert.deepEqual(
       record.capabilitySet,
@@ -850,13 +860,14 @@ test("explore and review accept optional schema-validated returns", async () => 
   }
 });
 
-test("matched citation is supported by child provenance", async () => {
+test("the provenance ledger stays in the local record, with only its count in the result", async () => {
   const env = stubEnv("grounded-prose");
   try {
-    const result = await callDelegate({ profile: "review", label: "grounded", scope: ".", requireMatchedCitations: true });
-    assert.equal(result.details.unmatchedCitations, undefined);
+    const result = await callDelegate({ profile: "review", label: "grounded", scope: "." });
     assert.equal(result.details.provenance, undefined, "full ledger stays in the local record, not root context");
     assert.equal(result.details.provenanceCount, 1);
+    assert.equal("unmatchedCitations" in result.details, false);
+    assert.equal("requireMatchedCitations" in delegateTool.parameters.properties, false);
     const record = readRecords(env.recordsDir).at(-1);
     assert.equal(record.provenance[0].target, "src/app.ts");
   } finally {
@@ -886,20 +897,92 @@ test("compact details carry inspect_read targets as reads under the scope root",
   }
 });
 
-test("strict citation mode surfaces claims absent from tool provenance without failing", async () => {
-  const env = stubEnv("ungrounded-prose");
+test("a child that dies before doing any work falls through to the next tier candidate", async () => {
+  const env = stubEnv("first-route-dead");
+  const argvFile = join(mkdtempSync(join(tmpdir(), "agent-delegate-fallback-")), "argv.jsonl");
+  process.env.AGENT_DELEGATE_STUB_ARGV_FILE = argvFile;
   try {
-    const result = await callDelegate({ profile: "review", label: "ungrounded", scope: ".", requireMatchedCitations: true });
-    const header = result.content[0].text.match(/Citation check: 2 citation\(s\) not present in successful child tool results, verify by hand: (.*)\n/);
-    assert.ok(header, "citation header missing");
-    assert.deepEqual(header[1].split(", ").sort(), ["https://invented.example/fact", "src/invented.ts:99"]);
-    assert.equal(result.details.status, "completed");
-    assert.equal(result.details.unmatchedCitations.length, 2);
-    const record = readRecords(env.recordsDir).at(-1);
-    assert.equal(record.unmatchedCitations.length, 2);
+    const result = await callDelegate({ profile: "research", label: "fallback", resultSchema: TINY_SCHEMA });
+    assert.equal(JSON.parse(result.content[0].text).finding, "second route finding");
+    assert.equal(result.details.model, SECOND_ROUTE);
+    assert.deepEqual(result.details.skippedRoutes, [`${FIRST_ROUTE}: No API key found for stub.`]);
+    const argvs = readFileSync(argvFile, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+    assert.deepEqual(argvs.map((argv) => argv[argv.indexOf("--model") + 1]), [FIRST_ROUTE, SECOND_ROUTE]);
+    assert.deepEqual(argvs.map((argv) => argv[argv.indexOf("--models") + 1]), [FIRST_ROUTE, SECOND_ROUTE], "each child is scoped to its own route");
+    const extensions = (argv: string[]) => argv.flatMap((arg, index) => (arg === "--extension" ? [argv[index + 1]] : []));
+    assert.deepEqual(extensions(argvs[0]).slice(1), [STUB_PROVIDER_EXTENSION], "the route's provider extension loads beside child-scope");
+    assert.equal(extensions(argvs[1]).length, 1, "a route on a built-in provider loads child-scope only");
+    const records = readRecords(env.recordsDir);
+    assert.deepEqual(records.map((record: any) => `${record.model} ${record.status}`), [`${FIRST_ROUTE} failed`, `${SECOND_ROUTE} completed`]);
   } finally {
     env.restore();
   }
+});
+
+test("when every candidate dies early the last failure names the ones skipped first", async () => {
+  const env = stubEnv("every-route-dead");
+  try {
+    const error = await catchError(callDelegate({ profile: "research", label: "exhausted", resultSchema: TINY_SCHEMA }));
+    assert.match(error.message, /\[exhausted\] failed: You have hit your usage limit\./);
+    assert.match(error.message, new RegExp(`Tier candidates skipped first: ${FIRST_ROUTE}: You have hit your usage limit\\.`));
+    assert.equal(readRecords(env.recordsDir).length, 2);
+  } finally {
+    env.restore();
+  }
+});
+
+test("a child that fails after producing output is not retried on another route", async () => {
+  const env = stubEnv("partial-then-fail");
+  try {
+    const error = await catchError(callDelegate({ profile: "research", label: "worked", resultSchema: TINY_SCHEMA }));
+    assert.doesNotMatch(error.message, /Tier candidates skipped first/);
+    assert.equal(readRecords(env.recordsDir).length, 1);
+  } finally {
+    env.restore();
+  }
+});
+
+test("a context whose registry cannot reach a candidate skips it before any spawn", async () => {
+  const env = stubEnv("ok-typed");
+  const argvFile = join(mkdtempSync(join(tmpdir(), "agent-delegate-preflight-")), "argv.jsonl");
+  process.env.AGENT_DELEGATE_STUB_ARGV_FILE = argvFile;
+  const registry = (reachable: string[]) => ({
+    getRegisteredProviderIds: () => [],
+    find: (provider: string, id: string) => ({ provider, id }),
+    hasConfiguredAuth: (model: { provider: string; id: string }) => reachable.includes(`${model.provider}/${model.id}`),
+  });
+  const call = (modelRegistry: unknown) =>
+    delegateTool.execute(`tool-${++callSequence}`, { label: "preflight", task: DEFAULT_TASK, profile: "research", resultSchema: TINY_SCHEMA }, undefined, undefined, { ...ctx, modelRegistry });
+  try {
+    const result = await call(registry([SECOND_ROUTE]));
+    assert.equal(result.details.model, SECOND_ROUTE);
+    assert.deepEqual(result.details.skippedRoutes, [`${FIRST_ROUTE}: no login or API key`]);
+    assert.equal(readFileSync(argvFile, "utf8").trim().split("\n").length, 1, "the unreachable candidate was never spawned");
+    const error = await catchError(call(registry([])));
+    assert.match(error.message, /delegate tier analyst has no usable model \(stub\/first: no login or API key; plain\/second: no login or API key\)/);
+    // Both providers come from extensions; the tier table names one for stub only.
+    const fromExtensions = (reachable: string[]) => ({ ...registry(reachable), getRegisteredProviderIds: () => ["stub", "plain"] });
+    assert.equal((await call(fromExtensions([FIRST_ROUTE, SECOND_ROUTE]))).details.model, FIRST_ROUTE);
+    assert.match(
+      (await catchError(call(fromExtensions([SECOND_ROUTE])))).message,
+      /plain\/second: its provider comes from an extension that tiers\.json does not name under extensions/,
+    );
+  } finally {
+    env.restore();
+  }
+});
+
+test("this session's scratchpad is an allowed scope although it sits in a hidden home tree", () => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "agent-delegate-home-")));
+  const scratchpad = join(home, ".cache", "pi-scratchpad", "session", "scratchpad");
+  mkdirSync(join(scratchpad, "cases"), { recursive: true });
+  mkdirSync(join(home, ".cache", "other"), { recursive: true });
+  const options = { homeDirectory: home, allowedHiddenRoots: [scratchpad] };
+  assert.equal(resolveScope(home, join(scratchpad, "cases"), options).allowed, true);
+  assert.equal(resolveScope(home, scratchpad, options).allowed, true);
+  assert.equal(resolveScope(home, join(home, ".cache", "other"), options).allowed, false);
+  assert.equal(resolveScope(home, join(home, ".cache"), options).allowed, false, "the exemption does not widen to the parent tree");
+  assert.equal(resolveScope(home, join(scratchpad, "cases"), { homeDirectory: home }).allowed, false);
 });
 
 test("failure retains multiple assistant messages in rolling partial output", async () => {

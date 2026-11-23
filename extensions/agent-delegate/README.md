@@ -14,8 +14,20 @@ framework.
 
 ## Model tiers
 
-Every tier uses `openai-codex/gpt-6-astra`. `tiers.json` owns the model
-slugs and default reasoning levels:
+`tiers.json` owns the routing: each tier lists its `provider/id` candidates in
+preference order and a default reasoning level.
+
+```json
+{
+  "extensions": { "pi-with-claude": "~/agent-kit/projects/pi-with-claude" },
+  "analyst": { "models": ["openai/gpt-6.2-astra", "pi-with-claude/sonnet"], "thinking": "low" }
+}
+```
+
+`extensions` maps a provider id to the pi extension that registers it. A
+child runs with `--no-extensions`, so a candidate on such a provider loads
+that one extension beside `child-scope.ts`; the `--tools` allowlist still
+bounds what the child can call. A provider built into pi needs no entry.
 
 | tier | thinking | use case |
 |---|---|---|
@@ -23,10 +35,26 @@ slugs and default reasoning levels:
 | `analyst` | `low` | General exploration, code review, research synthesis, and bounded editing |
 | `judge` | `xhigh` | Difficult diagnosis, security review, and refutation of consequential claims |
 
-Scout and analyst currently have the same route. Their names preserve existing
-calls and describe task intent; choosing scout does not reduce model capability.
-The owner selected Astra across all tiers to favor quality and token
-efficiency. This is routing policy, not a benchmark result from this extension.
+A delegation runs on the first candidate that can serve it:
+
+1. At dispatch the extension drops every candidate the session cannot reach:
+   a model missing from pi's catalog, a provider with no login or API key, or
+   an extension provider that `extensions` does not name. With none left the
+   call fails and names each reason.
+2. A child that fails before any tool call or assistant text (a spent
+   subscription, a rejected key) is retried once on each remaining candidate.
+   A child that did work and then failed is not retried.
+
+`details.model` names the route that ran and `details.skippedRoutes` the
+candidates passed over. Each attempt writes its own record. The root still
+chooses tier and thinking only and can never supply a slug, so adding a
+provider or following a new model release is an edit to `tiers.json` and a
+`/reload`.
+
+The first candidate is the same on every tier, so choosing scout does not
+reduce model capability while that route is up; the fallbacks step down by
+tier. Candidate order is the owner's routing policy, not a benchmark result
+from this extension.
 
 Choose the profile for its tools and return contract, then choose reasoning
 for the difficulty of the question. The optional `thinking` parameter accepts
@@ -211,7 +239,8 @@ UTC start date, pruned past 90 days at session start). Records carry:
 - validation outcome
 - loop-halt and scan findings
 - search providers used
-- bounded provenance and unmatched citations
+- bounded provenance
+- tier candidates skipped before the route that ran
 - the bounded successful return and its SHA-256 digest, or the failure
   cause with rolling partial output
 
@@ -224,28 +253,12 @@ original record. Records never leave the machine.
 ## Evidence provenance
 
 Every completed child tool call emits a bounded ledger entry containing the
-tool, normalized target, success state, truncation state, response SHA-256, and
-the file ranges or final URL actually returned. At most 64 entries and 64 KiB
-of ledger data cross the child boundary, while the full ledger stays in the
-local record rather than the normal root result. The parent compares URL and
-`path:line[-line]` citations in the final answer with successful ledger
-entries and exposes unsupported references as `details.unmatchedCitations`.
-Set `requireMatchedCitations: true` to have the unmatched citations listed at
-the top of the returned text as well, so they are in front of you when you
-verify the report. The call completes either way.
-
-A match proves only that the cited URL or `path:line` appeared in a
-successful tool result the child obtained, which is weaker than the child
-having independently inspected that exact location. Two limits follow. A
-`path:line` string sitting inside file or page *content* the child read
-counts as ledger support, so a match confirms the child saw the token rather
-than that the location is real. And colon-number tokens in ordinary prose
-(clock times, `RFC:2119`-style references) can read as file citations, so
-the check can over-flag; treat the list as a verification queue rather than
-a verdict. The
-ledger is a cooperative hallucination catch rather than an anti-forgery
-boundary (see `issues/2026-08-21-provenance-ledger-content-scrape.md`), and
-the root still owns verification.
+tool, normalized target, success state, truncation state, and response
+SHA-256. At most 64 entries and 64 KiB of ledger data cross the child
+boundary, and the full ledger stays in the local record rather than the
+normal root result, which carries the entry count and the files read. The
+ledger records what the child consulted; it does not check the child's
+citations, and the root still owns verification.
 
 ## Child authority (inspection)
 
@@ -267,7 +280,9 @@ beneath Pi's current working directory when Pi runs outside home), so
 cross-lane scopes such as `~/agent-kit/journals` from a project cwd are legal.
 Delegating the whole home directory or filesystem root is refused, and the
 hidden top-level home trees and known credential-bearing paths are not eligible
-child scopes.
+child scopes. The one exception is the session's own scratchpad
+(`$PI_SCRATCHPAD`, under `~/.cache`), where the root stages material for a
+child to read.
 
 `scopes` accepts up to four directories under the same rules, for tasks whose
 evidence spans lanes (a repo plus its journal, a project plus a reference
@@ -363,11 +378,11 @@ npm test
 # opt-in paid comparison using the analyst route for both roots; not part of npm test:
 AGENT_DELEGATE_RUN_LIVE_EVAL=1 npm run eval:live
 # prose child:
-pi --no-extensions -e ./index.ts --no-session --model openai-codex/gpt-6-astra \
+pi --no-extensions -e ./index.ts --no-session --model openai/gpt-6.2-astra \
   --thinking low --tools delegate -p \
   'Use delegate with profile explore, scope src, for one bounded inspection.'
 # typed research child:
-pi --no-extensions -e ./index.ts --no-session --model openai-codex/gpt-6-astra \
+pi --no-extensions -e ./index.ts --no-session --model openai/gpt-6.2-astra \
   --thinking low --tools delegate -p \
   'Use delegate with profile research and a resultSchema requiring {finding, sourceUrl} to answer: what is the current stable Node.js LTS major version?'
 ```

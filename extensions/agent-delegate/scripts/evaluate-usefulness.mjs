@@ -62,7 +62,7 @@ function run(name, args) {
 }
 
 const inline = run("inline", ["--no-extensions", "--no-session", "--mode", "json", ...modelArgs, "--tools", "read,grep,find,ls", contract]);
-const delegatedPrompt = `Use delegate exactly once with profile review, scope ${fixture}, requireMatchedCitations true, resultSchema ${JSON.stringify(resultSchema)}, and a complete brief containing this task. Return the child's JSON unchanged. ${contract}`;
+const delegatedPrompt = `Use delegate exactly once with profile review, scope ${fixture}, resultSchema ${JSON.stringify(resultSchema)}, and a complete brief containing this task. Return the child's JSON unchanged. ${contract}`;
 const delegated = run("delegated", ["--no-extensions", "-e", join(root, "index.ts"), "--no-session", "--mode", "json", ...modelArgs, "--tools", "delegate", delegatedPrompt]);
 
 console.log(JSON.stringify({

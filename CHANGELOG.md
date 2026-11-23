@@ -32,6 +32,21 @@ semver.
 
 ### Changed
 
+- `extensions/agent-delegate`: each tier in `tiers.json` lists `models`, an
+  ordered set of `provider/id` candidates, in place of one `model`. Dispatch
+  skips candidates the session cannot reach (no login, not in the catalog)
+  and retries a child that died before doing any work on the next one. An
+  `extensions` map names the extension to load into a child whose route runs
+  on an extension provider, so Claude and Hyper back up the OpenAI login. A scope inside the session's `$PI_SCRATCHPAD` is accepted
+  although it sits under `~/.cache`. Children are scoped to their route with
+  `--models`, which ends the `No models match pattern` warnings that buried
+  the real failure text.
+- `extensions/web-tools`: `web_fetch` reads PDFs through `pdftotext`, follows
+  a meta-refresh stub once, and fails with the reason when a page converts to
+  no text or is a bot challenge, where it used to succeed empty.
+- Extension dev pins and lockfiles track Pi 1.6.0; `pi-tui` and
+  `prompt-sections` accept the `readonly string[]` that `render()` now returns.
+
 - The clone at `~/agent-kit` is the install target (ADR 0009). `~/.agents`
   and the harness dot-directories are retired: bindings are gitignored
   symlinks at the kit root, and `pi/`, `claude/`, `codex/` hold each
@@ -67,6 +82,11 @@ semver.
   why.
 
 ### Removed
+
+- `extensions/agent-delegate`: the citation check (`requireMatchedCitations`,
+  `details.unmatchedCitations`, and the references it matched against). Its
+  16-citation cap reported itself as an unmatched citation on most completed
+  delegations. The provenance ledger of what the child consulted stays.
 
 - The npm publication path (`files` in `package.json`, the `pi install npm:`
   and `git:` install forms, `pi_legacy_paths`): every machine clones.

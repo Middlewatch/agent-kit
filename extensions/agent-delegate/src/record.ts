@@ -73,7 +73,7 @@ export interface DelegationRecord {
   };
   scanFindings: ScanFinding[];
   provenance?: unknown[];
-  unmatchedCitations?: unknown[];
+  skippedRoutes?: string[]; // tier candidates passed over before the route that ran
 }
 
 export type DelegationDisposition = "used" | "corrected" | "discarded";
