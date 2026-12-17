@@ -13,3 +13,10 @@
 - Change: walk steps now show the full statement shape with binding and classify each token; each step names things by their proper term; scope moves open with the parameter list and say replace-or-follow; design section answers proposals with what forces them and when; type-mismatch flags require reading the declaring line first; "Close the session" became "Keep the record current" with event-driven writes; session open cross-checks the record against the course tool and git log.
 - Draft checks: `slopcheck` on SKILL.md; fresh-session trigger test pending the next stage.
 - Outcome: pending.
+
+## 2026-12-16 - Descriptive placeholder names, visual control-flow skeletons, and alignment diagrams
+
+- Motivation: Two refinements from recent course work. First, neutral placeholder names (`<count>`) hid what a variable represented conceptually, making it harder to carry idioms across languages. Second, during the Factorio Lua Stage 1a walkthrough (`base64.decode`), collapsing a nested guard `if` onto one line inside prose bullets obscured the block structure; switching to a multi-line indented skeleton with keywords, `<placeholder>` conditions, comment slots for branch bodies, and a 24-bit lane alignment diagram immediately clicked for a visual learner who wants to see semantic and keyword connections without being handed finished expressions.
+- Change: Updated "Outcome and boundaries" and "Walk the procedure, one call site at a time" to use descriptive placeholder names with suggested identifiers and rationale, clarify that structural control-flow skeletons with comment slots count as teaching, and require multi-line indented block skeletons plus compact visual alignment diagrams for nested control flow and lane/field mappings.
+- Draft checks: `slopcheck` on `SKILL.md` and `LEDGER.md`; `bin/check --lint` on the kit tree.
+- Outcome: pending next course sessions.
