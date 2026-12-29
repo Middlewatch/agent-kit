@@ -39,6 +39,15 @@ adapter here if another harness needs one; keep shared policy in AGENTS.md.
 plus the harness directories. Agents read it before writing outside the
 current repo.
 
+## TEACHING.md: shared learning playbook
+
+`TEACHING.md` holds the shared pedagogical rules read by the learning skills
+(`mentor`, `freecad-mentor`, `walkthrough`, and `practice`). Keeping it out of
+`AGENTS.md` leaves normal coding and debugging sessions unrestricted while
+giving every tutoring and practice skill one consistent framework for KLI
+routing, struggle-first nudging, deterministic verification, and retention
+tracking.
+
 Three templates seed untracked files that agents read from `~/agent-kit/`
 directly. Copy each by hand (`cp guidance/MACHINE.md.example
 ~/agent-kit/MACHINE.md`) and fill it in; `bin/install` does not create them.
