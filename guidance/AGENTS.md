@@ -49,10 +49,12 @@ override skill guidance. When the user says procedural guidance no longer
 applies, stop applying it; reference facts may remain useful.
 - If loaded guidance causes an otherwise unexpected pause or scope change,
 name the file and quote the instruction responsible.
-- During a long turn, write one line when a slice starts and one when it lands,
-as task-list lines: `- [ ] slice` at the start, `- [x] slice` when it lands,
-`- [-] slice (skip: reason)` when dropped. Pi's progress widget reads those
-lines; other harnesses show them as text.
+- During a long turn, report when each slice starts and lands in the same
+response as the slice's tool call (a text-only progress line ends the turn).
+Use the harness's native step tool when one exists (such as `update_steps`);
+otherwise (in Pi, where the progress widget parses assistant text) emit
+task-list lines: `- [ ] slice` at the start, `- [x] slice` when it lands,
+`- [-] slice (skip: reason)` when dropped.
 - Push back on underspecified ideas and unsupported claims.
 - Label inference as inference, and when two sources disagree, name both rather
 than resolving them silently.
