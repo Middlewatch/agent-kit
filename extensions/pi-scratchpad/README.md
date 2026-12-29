@@ -1,8 +1,7 @@
 # pi-scratchpad
 
-A session-scoped scratch directory for Pi, matching the concept Claude Code
-provides natively so that shared skills can say "the scratchpad" and have it
-resolve on every harness.
+A session-scoped scratch directory for Pi so shared skills can say "the
+scratchpad" and have it resolve consistently across harnesses.
 
 See `DESIGN.md` for the decisions this is built against and `PI_INSTALL.md`
 for installation and the smoke test.
@@ -18,14 +17,14 @@ for installation and the smoke test.
 
 ## Why this exists
 
-House skills are served to Claude Code and Pi from one source. Several of them now tell the agent to keep
+House skills are shared across harnesses from one source. Several of them tell the agent to keep
 bulky output out of its transcript: write the full thing to a file, print a
 short summary, cite the path. That instruction matters because cost tracks
 context size times turn count, and transcripts that swallow gate output drift
 to a 300K prefix where every further edit costs multiples of an early one.
 
-The instruction names "the scratchpad," which is a Claude Code concept. On Pi it
-resolves to nothing, so the agent improvises a temp path or skips the offload.
+Without a session-scoped scratchpad on Pi, the instruction resolves to nothing,
+so the agent improvises a temp path or skips the offload.
 The alternatives were to hedge the wording in every skill that mentions a
 working file (paying prompt tokens forever, in every session, to describe a
 directory) or to make the concept real once. This is the second option.

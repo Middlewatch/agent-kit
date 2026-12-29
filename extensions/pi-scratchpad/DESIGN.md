@@ -5,9 +5,8 @@
 ## Problem
 
 Shared skills and the global guide tell agents to run gates through a script
-that writes full output to the scratchpad and prints a short summary. Claude
-Code provides a scratchpad natively. Pi had no referent for the word, and the
-same skill tree is linked into every harness.
+that writes full output to the scratchpad and prints a short summary. Pi had no
+built-in referent for the word, and the same skill tree is linked across harnesses.
 
 The instruction rests on a measurement. Across two weeks of build sessions,
 build runs reached a 290K median context and 470K p90 because gate output
@@ -23,15 +22,14 @@ the offload target exists.
 
 - **`<base>`**: `PI_SCRATCHPAD_BASE`, else `${XDG_CACHE_HOME:-~/.cache}/pi-scratchpad`.
 - **`<project-slug>`**: the absolute cwd with separators replaced by `-`, e.g.
-  `-home-user-projects-example`. This is deliberately identical to Claude
-  Code's convention so a human reading either tree recognizes it.
+  `-home-user-projects-example`.
 - **`<session-id>`**: the harness session identifier, rejected if it contains
   a path separator or `..`.
 
 ### Why `~/.cache` rather than `/tmp`
 
 On many Linux systems `/tmp` is tmpfs, i.e. RAM. On the development host,
-Claude Code's own scratch base under `/tmp` was already holding 1.9G resident
+session scratch trees under `/tmp` were already holding 1.9G resident
 when this was designed. A feature whose entire purpose is to attract large gate
 logs and raw command output does not belong in RAM, least of all on a host that
 runs local inference where memory is the contended resource. `~/.cache` is
@@ -95,8 +93,7 @@ The path reaches the agent through two channels and no tool:
 
 A registered tool was rejected because its schema would sit in the context
 window of every session forever, and the existing `bash`/`write` tools already
-write files given a path. The cost of the feature is therefore one bullet in the cached
-prefix, matching how Claude Code pays for the same concept.
+write files given a path. The cost of the feature is therefore one bullet in the cached prefix.
 
 ## Structure
 
@@ -111,6 +108,5 @@ prefix, matching how Claude Code pays for the same concept.
 - The sweep is age-only. A single build session can write hundreds of
   megabytes, and no size bound exists, so `PI_SCRATCHPAD_TTL_DAYS` is the only
   knob.
-- The path convention is shared with Claude Code by construction, and any other
-  harness that wants the same convention reimplements it in its own language.
-  The convention is tested here, in `tests/paths.test.ts`.
+- The path convention is defined and tested in `tests/paths.test.ts`; any other
+  harness that wants the same convention implements it in its own language.

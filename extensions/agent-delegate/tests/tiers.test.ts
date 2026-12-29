@@ -61,7 +61,7 @@ test("usableRoutes keeps order and reports why each dropped candidate was droppe
 });
 
 test("unknown tier and thinking params fail closed", () => {
-  assert.throws(() => resolveRoutes(TIERS, "scout", "opus", undefined), /unsupported delegate tier: opus/);
+  assert.throws(() => resolveRoutes(TIERS, "scout", "titan", undefined), /unsupported delegate tier: titan/);
   assert.throws(() => resolveRoutes(TIERS, "scout", 3 as unknown, undefined), /unsupported delegate tier: 3/);
   assert.throws(() => resolveRoutes(TIERS, "scout", undefined, "max"), /unsupported thinking level: max/);
 });

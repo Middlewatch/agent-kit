@@ -17,5 +17,5 @@ comparisons, and workflow experiments.
 - Promote only the smallest proven capability into a `~/agent-kit/projects` repository
   or the global configuration.
 
-Package-evaluation skills belong in this root's `.pi/skills/` when
-installed.
+Package-evaluation skills belong in this root's workspace skills directory
+(`.agents/skills/` or `.pi/skills/`) when installed.

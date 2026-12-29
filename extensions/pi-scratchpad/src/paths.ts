@@ -35,9 +35,8 @@ export function resolveBase(env: ScratchpadEnv = process.env): string {
 /**
  * Turn an absolute working directory into a single path segment.
  *
- * Matches Claude Code's convention (`/users/owner/projects/evoker` becomes
- * `-users-owner-projects-evoker`) so that a human reading either harness's
- * scratch tree recognizes the layout.
+ * Replaces path separators with `-` (`/users/owner/projects/evoker` becomes
+ * `-users-owner-projects-evoker`) for readable flat directory names.
  */
 export function projectSlug(cwd: string): string {
   if (!isAbsolute(cwd)) {

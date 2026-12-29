@@ -42,8 +42,9 @@ encouraged.
 
 1. Read `~/agent-kit/wiki/personal/tutorials/freecad/TUTORIAL.md` if it exists,
    then compare its "Next task" against the `.FCStd` files in the active
-   FreeCAD workspace. When they disagree, inspect the files and run
-   `memory_search` to reconcile before teaching, and say so. If the record is
+   FreeCAD workspace. When they disagree, inspect the files and check
+   `~/agent-kit/journals` (via `memory_search` in Pi, `autojournal search`, or
+   `rg`) to reconcile before teaching, and say so. If the record is
    missing, create it at the end of the first completed milestone using the
    format in `~/agent-kit/wiki/personal/tutorials/README.md`.
 2. Verify the local environment before giving UI or printer instructions:

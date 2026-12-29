@@ -7,13 +7,11 @@
   },
   "harnesses": [
     {"name": "pi", "env": "PI_CODING_AGENT_DIR", "legacy": "~/.pi/agent"},
-    {"name": "claude", "env": "CLAUDE_CONFIG_DIR", "legacy": "~/.claude"},
     {"name": "gemini", "link": "~/.gemini"}
   ],
   "legacy_bindings": "~/.agents",
   "links": [
-    {"source": "~/agent-kit/guidance/AGENTS.md", "target": "~/agent-kit/projects/AGENTS.md"},
-    {"source": "AGENTS.md", "target": "~/agent-kit/projects/CLAUDE.md"}
+    {"source": "~/agent-kit/guidance/AGENTS.md", "target": "~/agent-kit/projects/AGENTS.md"}
   ],
   "tools": [
     {"name": "demo-script", "bin": "tools/demo-script/demo-script"},

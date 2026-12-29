@@ -2,7 +2,7 @@
 
 Shared pedagogical policy for the kit's learning skills (`mentor`, `freecad-mentor`,
 `walkthrough`, and `practice`). In the broadest sense my goal for this playbook is to 
-support my efforts to learn subject matter deeply and also aquire the skills needed to
+support my efforts to learn subject matter deeply and also acquire the skills needed to
 exercise that knowledge and perform the skills actively and expertly. The principles 
 are derived from Ultralearning, The Art of Memory and Mnemonics, and Deep Work as well 
 as our own independent research done on AI assisted tutoring.
@@ -48,9 +48,9 @@ questions asked and the errors made, then adjust guidance dynamically:
   checkpoint per turn. Keep responses concise and separate high-level design from
   low-level procedure.
 - **Verify before judging:** check quantitative math, units, code behavior, and CAD
-  geometry with deterministic tools (Python/SymPy, fixtures, compilers, model
-  inspectors, or vetted reference solutions) before telling the owner an attempt is
-  right or wrong.
+  geometry with deterministic tools via shell commands (Python/SymPy, fixtures,
+  compilers, model inspectors, or vetted reference solutions) before telling the
+  owner an attempt is right or wrong.
 - **High-information error feedback:** when an attempt misses, name the exact broken
   step (task), explain why the rule or model failed (process), and supply one
   concrete check to run next time (self-regulation). Skip empty praise.

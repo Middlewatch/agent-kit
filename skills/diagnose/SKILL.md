@@ -10,7 +10,7 @@ bisection, hypothesis testing, and instrumentation all just consume it and the b
 mostly dead. Without one, reading code to build a theory is the exact failure this skill
 exists to prevent.
 
-Before starting: read `CONTEXT.md` and the ADRs for the area if they exist, and redact
+Before starting: read the repo's ADRs or design docs for the area if they exist, and redact
 secrets from anything you show. Credentials stay in env vars, not in quoted output.
 
 ## Phase 1: build a feedback loop
@@ -84,4 +84,4 @@ Done means: original repro is green, regression verification passed (or the miss
 finding is recorded), retention follows Phase 5, every `[DBG-` line is gone by grep,
 throwaway harnesses are deleted or parked in the scratchpad, and the commit message states
 the hypothesis that turned out true so the next debugger learns something. If the finding
-was genuinely surprising, it is a `harvest` candidate.
+is durable and surprising, drop an observation in `~/agent-kit/inbox`.

@@ -6,9 +6,9 @@ owner-configured journal root. The binary owns identity, dedupe, atomic
 publish, and index freshness; the hook only rebuilds the turn from the
 transcript and ships one payload.
 
-Wired as a Stop hook in ~/.gemini/config/hooks.json. Reads the hook payload
-on stdin ({conversationId, transcriptPath, cwd, workspacePaths, ...}) and
-always answers with one JSON object on stdout that lets the agent stop.
+Wired as a Stop hook in ~/.gemini/config/plugins/autojournal/hooks.json. Reads
+the hook payload on stdin ({conversationId, transcriptPath, cwd, workspacePaths,
+...}) and always answers with one JSON object on stdout that lets the agent stop.
 Non-blocking: any error means no capture, never a disrupted session.
 
 Capture policy agy-stop.v1:

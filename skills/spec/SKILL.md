@@ -1,48 +1,46 @@
 ---
 name: spec
-description: "Grill the owner until a multi-session design is settled. Owner-invoked. Not for a small change."
 disable-model-invocation: true
+description: "Grill the owner until a multi-session design is settled and write a concise spec. Owner-invoked. Not for a small change."
 ---
 
 # Spec: grill, then write it down once
 
-One conversation produces one document. The rigor is in the interview, grill the user
-relentlessly until you have reached a shared understanding of what the spec is supposed to
-look like. Generate a SPEC.md file that describes what was settled.
+One conversation produces one spec at `docs/specs/YYYY-MM-DD-<slug>.md` (plus
+any qualifying ADRs in `docs/adr/`). The rigor lives in resolving ambiguity
+through structured questioning before writing code.
 
 ## Outcome and boundaries
 
-Success is `docs/specs/YYYY-MM-DD-<slug>.md` the owner has read and said "build it" to,
-plus any ADRs written during the grilling. For a brand-new project, success also includes
-a README carrying the thesis and non-goals and a scaffold (`project-scaffold`) so the gate
-exists before product code. The skill writes nothing else into the repo. Scratch,
-transcripts, and working notes go to `$PI_SCRATCHPAD` and are not committed.
+Success is a committed or ready-to-review spec the owner confirms as accurate
+and actionable. For a brand-new project, pair it with `project-scaffold` so the
+gate exists before product code. Keep working notes in the session scratchpad.
 
-If the user considers this a brainstorming or unstructured session to think through a
-problem, then continue with the interview and workflow and then ask what workspace this
-session and spec document should live in.
+## Sizing
+
+- Small change with an obvious path: skip this skill, state your plan in two
+  sentences, and implement.
+- Multi-session effort or unclear boundaries: write one spec.
+- Large or exploratory effort: keep slices coarse with slice 1 as a walking
+  skeleton, and re-cut later slices after slice 1 lands.
 
 ## Procedure
 
-1. **Read what exists.** README, `docs/adr/`, `CONTEXT.md` if present, the area's rows in
-`docs/FEATURE_MAP.md` and their entries in `docs/DATA_MODEL.md` if present (intended rows
-included; a row whose data is `?` gets a `data-model` session before the spec, the skill at
-`~/agent-kit/skills/data-model/SKILL.md`), and the code in
-the area. Look up facts yourself (delegate an explore child for breadth).
-
-2. **Grill in rounds.** Map the decisions as a tree. The frontier is every question whose
-prerequisites are already settled; ask the whole frontier each round, then recompute. A
-round is one `ask_user_question` call. A genuinely open-ended question (naming, "what is
-the actual claim?") goes in chat prose instead. Two to four rounds is typical but use as
-many rounds as required. Keep asking until the claim fits in one falsifiable sentence with
-an acceptance test a build could fail. The grilling is done when nothing material is
-silently assumed. Writing the spec starts once the owner confirms the shared understanding.
-
-3. **Write the spec.** One pass, synthesized from the conversation, using the template
-below.
-
-4. **Put it to the owner in chat.** The spec path plus the two or three choices that carry
-consequences. Fold rulings into the spec and create a fully conformed document.
+1. **Read what exists.** Inspect the README, `docs/adr/`, existing specs, and
+   the relevant code first. Look up codebase facts directly (or fan out a
+   read-only subagent for wide trees) rather than asking the owner questions
+   the code already answers.
+2. **Grill in rounds.** Map open decisions by dependency and ask the current
+   frontier each round. Use the harness's interactive question tool
+   (`ask_question` in Antigravity CLI, `ask_user_question` in Pi) for discrete
+   choices, and plain chat prose for open-ended questions. Keep going until the
+   core claim fits in one falsifiable sentence with a concrete acceptance test
+   and no load-bearing assumption stays implicit.
+3. **Write the spec.** Draft once using the template below after confirming
+   shared understanding.
+4. **Confirm with the owner.** Present the spec path and the 2 or 3 highest-
+   consequence decisions, fold in rulings, and stop before building unless asked
+   to proceed.
 
 ## Spec template
 
@@ -52,54 +50,36 @@ consequences. Fold rulings into the spec and create a fully conformed document.
 Date: YYYY-MM-DD   Status: draft | building | done
 
 ## Problem
-What is wrong or missing, from the user's point of view. Two to five sentences.
+Two to five sentences from the user's point of view.
 
 ## Outcome
-The falsifiable claim and the test that decides it. "Replay a recorded
-session byte-identical at 10x speed; the replay diff is empty."
+One falsifiable claim and the check that decides it.
 
 ## Non-goals
-Named temptations, each with the reason it stays out.
+Named temptations and why each stays out.
 
 ## Decisions
-Implementation decisions that came out of the grilling: modules touched,
-interfaces changed, schema or contract changes, with a pointer to the ADR
-where one exists. No file paths or code snippets unless a prototype
-produced a shape prose cannot carry.
+Settled implementation choices: modules touched, interface or schema changes,
+and links to ADRs where written.
 
 ## Seams under test
-The public boundaries the tests will drive, and which existing tests are
-prior art. Prefer one high seam over many low ones. Confirmed with the owner.
+Public boundaries the tests drive and any existing prior art. Prefer one high
+seam over many internal mocks.
 
 ## Slices
-Vertical tracer bullets, each demoable on its own, each sized to one
-session, in dependency order. Checked off as the commit that lands it
-arrives.
+Vertical tracer bullets in dependency order, each verifiable on its own:
 
-- [ ] S1 <behavior this slice makes work>
+- [ ] S1 <behavior made real>
 - [ ] S2 <...> (after S1)
 
 ## Open questions
-Anything the owner deferred, with what it blocks. Dated notes on spec
-changes made during the build.
+Deferred items and what each blocks.
 ```
-
-## Sizing
-
-- Appears small and the direction is obvious: no spec. Say what you are about to do in two
-  sentences and build.
-- Covers a few session or you aren't sure: use this skill, create one spec.
-- Bigger than a few sessions, or fog-bound: still one spec, but the slices are coarse and
-  the first one is a walking skeleton; the later slices get re-cut when the skeleton
-  exists. Do not plan the whole tree upfront.
-
-If the user disagree's with your framing assume they will interject and redirect.
 
 ## Decisions and blockers
 
-- The owner rules on the outcome, the non-goals, the seams, and any ADR. Everything else
-  is the agent's call, stated in the spec.
-- A thesis that will not converge after honest grilling is a valid stop: report the open
-  forks in place of a spec.
-- Conflicting authorities (an ADR against what the owner just said) are named, not
-  resolved silently.
+- The owner rules on outcome, non-goals, test seams, and ADRs; the agent makes
+  local implementation calls and states them explicitly in `Decisions`.
+- Flag conflicts with existing ADRs rather than overriding them silently.
+- If a design does not converge after honest grilling, report the unresolved
+  forks instead of forcing a premature spec.

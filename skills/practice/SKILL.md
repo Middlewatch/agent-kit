@@ -1,6 +1,6 @@
 ---
 name: practice
-description: "Diagnostic-first deliberate practice, timed problem drills, mistake-log tracking, and structured session-data review sweeps for exams, engineering, math, and technical mastery. Use when solving practice problems, running FE or exam prep, drilling weak concepts, or reviewing study logs and session notes to tune the next week's practice mix. Not for building a software project or course stage (mentor), FreeCAD modeling (freecad-mentor), hands-on CLI/GUI tool tours (walkthrough), or estate-wide skill audits (introspect)."
+description: "Diagnostic-first deliberate practice, timed problem drills, mistake-log tracking, and structured session-data review sweeps for exams, engineering, math, and technical mastery. Use when solving practice problems, running FE or exam prep, drilling weak concepts, or reviewing study logs and session notes to tune the next week's practice mix. Not for building a software project or course stage (mentor), FreeCAD modeling (freecad-mentor), or hands-on CLI/GUI tool tours (walkthrough)."
 ---
 
 # Practice
@@ -91,7 +91,8 @@ Run this mode when the owner asks for a weekly review, fine-tuning sweep, or inv
 `/practice-review`.
 
 1. **Gather evidence.** Read `TOPICS.md`, `MISTAKE-LOG.md`, `NOTES.md`, and recent
-   study episodes via `memory_search`. When logs grow large, run a quick scratchpad
+   study episodes from `~/agent-kit/journals` (via `memory_search` in Pi,
+   `autojournal search`, or `rg`). When logs grow large, run a quick scratchpad
    script to aggregate counts and read the summary.
 2. **Tally failure patterns.** Group logged mistakes by `error_type` and `kc_id`,
    compare timed accuracy and minutes per problem against target thresholds, and flag

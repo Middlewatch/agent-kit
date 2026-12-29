@@ -4,8 +4,7 @@ One portable repo that is also its own install target: a global guide,
 skills, pi extensions, prompt templates, tools, and the installer that binds
 them into each coding agent on a machine. Think of it as a dotfiles repo for
 agent harnesses. The extensions and installer target Pi; the guide and skills
-are plain markdown that Claude Code and Antigravity CLI read through
-tracked links.
+are plain markdown that Antigravity CLI also reads through tracked links.
 
 `guidance/AGENTS.md` is the owner's own guide, written in first person for the
 person who maintains this kit. Adopters replace it with their own and keep the
@@ -15,30 +14,27 @@ convention around it.
 
 ```
 ~/agent-kit/                 the clone; every path below is written against it
-  guidance/            AGENTS.md (global guide), CLAUDE.md, LOCATIONS.md,
-                       seed templates (*.example), workspaces/ (overlays)
+  guidance/            AGENTS.md (global guide), LOCATIONS.md, TEACHING.md,
+                       MACHINE.md.example, rules-drop.txt, workspaces/ (overlays)
   skills/              one directory per skill, plus AUTHORING.md and the index
   prompts/             prompt templates (/prompt picker library)
   extensions/          pi extensions (see extensions/README.md)
-  tools/               sess, prefixdiff, portaudit, introspect-scan
+  tools/               journal-adapters (Antigravity CLI Stop hook)
   bin/                 install, check (--lint, --scan), hooks/, lint-exempt.txt
   pi/                  PI_CODING_AGENT_DIR: tracked AGENTS.md link, pi state untracked
-  claude/              CLAUDE_CONFIG_DIR: tracked CLAUDE.md and skills links
-  gemini/              ~/.gemini links here: tracked config/GEMINI.md, config/skills, config/agents
+  gemini/              ~/.gemini links here: tracked config/GEMINI.md, config/skills, config/agents, config/plugins/autojournal
   wiki/ inbox/ journals/ reference/ projects/   bindings, made by bin/install
-  MACHINE.md system-tools-index.md verification-toolbox.md   machine files
+  MACHINE.md           untracked machine facts (seeded from guidance/MACHINE.md.example)
   deployments.json     root, bindings, harnesses, links, tools; bin/install reads it
   package.json         pi package manifest: extensions, prompts, skills
-  docs/                adr/ (decision records) and specs/ (completed build specs)
   tests/               test_check.py and the fixture kit it installs
 ```
 
 Pi loads the kit as a local-path package (`~/agent-kit` in
 `pi/settings.json`), which gives it the extensions, prompts, and skills
-without copying. Claude Code and Antigravity CLI read the guide and
-skills through the links in their harness directories. Each harness directory
-tracks only those links; its `.gitignore` keeps credentials, sessions, caches,
-and settings out.
+without copying. Antigravity CLI reads the guide and skills through the links
+in `gemini/config/`. Each harness directory tracks only those links; its
+`.gitignore` keeps credentials, sessions, caches, and settings out.
 
 Bindings are symlinks at the root, one per named location (`wiki`, `inbox`,
 `journals`, `reference`, `projects`), pointing wherever that location lives on
@@ -56,9 +52,10 @@ git clone https://github.com/Middlewatch/agent-kit.git ~/agent-kit
 The clone must land at `~/agent-kit`: every reference in the guide, skills,
 and docs is written against that path and `bin/install` refuses another
 location. Add `--bind name=/path` when a binding does not use its default
-path under `$HOME` (`~/wiki` with an `inbox/` inside, `~/journals`,
-`~/reference`, `~/projects`); every binding source must exist before the
-install, since the installer links to directories rather than creating them.
+path under `$HOME` (`~/wiki` with an `inbox/` inside,
+`~/.local/share/autojournal/journals`, `~/reference`, `~/projects`); every
+binding source must exist before the install, since the installer links to
+directories rather than creating them.
 
 ### Environment
 
@@ -68,7 +65,6 @@ a dotfiles manager) and start a fresh session:
 
 ```
 PI_CODING_AGENT_DIR=$HOME/agent-kit/pi
-CLAUDE_CONFIG_DIR=$HOME/agent-kit/claude
 ```
 
 `bin/check` fails when a variable points elsewhere and warns when one is
@@ -89,7 +85,7 @@ npm for extensions that carry a lockfile. It:
 1. checks the clone sits at the manifest root, `~/agent-kit`;
 2. creates the bindings at the root;
 3. migrates the previous layout: the contents of `~/.agents`, `~/.pi/agent`,
-   `~/.claude`, and `~/.gemini` move into the root and the harness
+   and `~/.gemini` move into the root and the harness
    directories (a subdirectory the kit already has, such as `gemini/config`,
    is merged entry by entry), symlinks of the old layout are dropped (the
    tracked tree provides them), the emptied dot-directories are removed, and
@@ -129,9 +125,7 @@ the same pattern file to other repos bound for publication.
 fixture kit in a temporary HOME.
 
 Machine facts (hostname, mounts, hardware, extra roots) go in the untracked
-`~/agent-kit/MACHINE.md`, copied by hand from `guidance/MACHINE.md.example`;
-`guidance/README.md` lists the other seed templates. The guide also leans on
-content outside the kit by design: the knowledge base in the `wiki` binding,
-session capture in `journals` (written by the separately installed
-`autojournal` extension, which also supplies the `memory_search` tool), and
-the coding-language packs in `reference`.
+`~/agent-kit/MACHINE.md`, copied by hand from `guidance/MACHINE.md.example`.
+The guide also leans on content outside the kit by design: the knowledge base
+in the `wiki` binding, session capture in `journals` (written by `autojournal`
+and `tools/journal-adapters/antigravity.py`), and language packs in `reference`.

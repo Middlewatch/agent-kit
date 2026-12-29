@@ -34,7 +34,8 @@ produce evidence is fine.
 
 1. Read the course record if it exists, then check its "Next task" against the course
    tool's stage text and `git log`. When they disagree the record is stale: reconstruct
-   the missing sessions from `memory_search` before teaching, and say so. If the record
+   the missing sessions from `~/agent-kit/journals` (via `memory_search` in Pi,
+   `autojournal search`, or `rg`) before teaching, and say so. If the record
    is missing, create it at the end of the first stage using the sections below.
 2. Pull the current stage text from the course's own tool rather than the website. For
    CodeCrafters, `codecrafters task` inside the repo prints it; the public site hides

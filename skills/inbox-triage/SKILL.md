@@ -1,68 +1,60 @@
 ---
 name: inbox-triage
-description: "Triage, sort, or clear the capture inbox with the owner. Owner-invoked."
 disable-model-invocation: true
+description: "Triage, sort, or clear the capture inbox with the owner. Owner-invoked."
 ---
 
 # Inbox triage
 
-Self explanatory: read `~/agent-kit/inbox` and triage every note. They either get promoted
-to a home that gets read or deleted. The owner rules on each one.
+Read `~/agent-kit/inbox`, screen every note for durability, propose a home or
+deletion for each, and execute the owner's rulings cleanly.
 
 ## Outcome
 
-An inbox empty of everything but `friction-` notes, one commit per note, and a wiki that still passes `bin/lint-wiki`. Notes
-that were deleted stay in git history, so a wrong delete costs one `git show`.
+An inbox empty of triaged notes, atomic commits pairing each promotion with its
+inbox deletion, and a wiki passing `bin/lint-wiki`. Deleted notes remain
+recoverable in git history.
 
-## Defer to owner ruling
+## Owner ruling required
 
-Every disposition goes through `ask_user_question`; filing into the wiki and deleting a
-note both follow the owner's answer.
+Every disposition requires the owner's approval before promoting into the wiki
+or deleting a note.
 
 ## Procedure
 
-**1. Inventory.** List `~/agent-kit/inbox/*.md` (the README is not a note; `friction-`
-prefixed notes are the introspect sweep's input — leave them for it) and read each
-one in full. Past a dozen notes, summarize them into the scratchpad with a script and
-read the summary.
+1. **Inventory.** List `~/agent-kit/inbox/*.md` (excluding `README.md`). Read
+   each note in full; if more than ~12 notes are queued, write a scratchpad
+   script to summarize titles, dates, and claims, then spot-check raw notes as
+   needed.
+2. **Screen for durability.** Apply `~/agent-kit/wiki/OKF_PROFILE.md`: will
+   this still hold true in six months without active upkeep? Verified behavior,
+   research findings, and settled decisions with rationale pass. Transient
+   layouts, status snapshots, and one-off checklists rot and should be deleted.
+3. **Propose a home.** Match each surviving note to a specific destination file
+   (or propose amending an existing note when it updates or contradicts one):
 
-**2. Screen for durability.** The test from `~/agent-kit/wiki/OKF_PROFILE.md`: (is this still true in six months
-with nobody maintaining it?). Verified behavior, a research finding, or a decision with its
-rationale passes. Current layout, deployment state, status, and task lists rot, and rot
-in the wiki is worse than an empty wiki. Expect most of the stream to fail this; the raw
-capture rate runs about ten percent durable.
+| Note content | Destination |
+|---|---|
+| Tool caveat, OS quirk, library behavior | `~/agent-kit/wiki/reference/` |
+| Coding-language convention or pack update | `~/agent-kit/reference/coding-languages/<lang>/` |
+| Machine hardware, layout, or local services | `~/agent-kit/MACHINE.md` |
+| Research finding or topical knowledge | `~/agent-kit/wiki/knowledge/` |
+| Harness, extension, or runtime behavior | `~/agent-kit/wiki/platform/` |
+| Inference hardware, serving, model eval | `~/agent-kit/wiki/infra/` |
+| Owner facts and learning preferences | `~/agent-kit/wiki/personal/` (`privacy: local`) |
+| Day-job domain knowledge | `~/agent-kit/wiki/work/` |
+| Single-project detail | That project's docs or skills |
 
-**3. Propose a home.** Match the surviving notes against the destination map, and name a
-specific file path. If the note does not fit in one of the below directories, propose
-creating a new one.
-
-| the note holds | home |
-|----------------|------|
-| tool caveat, kernel behavior, library quirk | wiki `reference/` |
-| a coding-language finding | `~/agent-kit/reference/coding-languages/<lang>/`, per the `harvest` skill |
-| when to reach for an installed tool, or a trap it hides | `~/agent-kit/system-tools-index.md` |
-| this machine's hardware, layout, or local services | `~/agent-kit/MACHINE.md` |
-| research finding or topical knowledge | wiki `knowledge/` |
-| harness, extension, or pi runtime behavior | wiki `platform/` |
-| inference hardware, serving, model eval | wiki `infra/` |
-| owner facts and preferences | wiki `personal/`, `privacy: local` |
-| day-job domain knowledge | wiki `work/` |
-| something one project owns | that repo's docs |
-
-When a note restates or contradicts a note that already exists, the disposition is
-amending that note, not adding a sibling for a later reader to reconcile.
-
-**4. Rule.** Ask every note in one `ask_user_question` call (35 questions in one call
-has worked; option labels must stay under 60 characters, so the full path goes in the
-description), each note one question: the claim in one line, then the options `Promote to <path>`, `Route to
-<file>`, and `Delete`. Lead with your recommendation and say why in its description. The
-owner's custom answer overrides any option you drafted.
-
-**5. Execute.** For a promotion, rewrite the note into the destination's format rather
-than moving the file: wiki notes take the four required frontmatter keys and stand alone
-with no capture-time framing, and a routed fact becomes a line in its target file. Then
-`git rm` the inbox note and commit the removal together with the landing, so history shows
-one move rather than a delete and an unexplained addition.
+4. **Collect rulings.** Present notes in batches using the harness's
+   interactive question tool (`ask_question` in Antigravity CLI,
+   `ask_user_question` in Pi) or numbered tagged batches in chat (`D1`, `D2`,
+   ...) when the backlog is large. For each note state the claim in one line,
+   put your recommended option first (`Promote to <path>`, `Amend <path>`,
+   `Route to <file>`, or `Delete`), and give a one-sentence reason.
+5. **Execute.** Rewrite promoted notes into clean standalone destination format
+   (with the four wiki frontmatter keys required by `OKF_PROFILE.md` and no
+   capture-time framing). Use `git rm` on the inbox file and commit the
+   addition/amendment together with the removal.
 
 ## Verification
 
@@ -71,8 +63,5 @@ cd ~/agent-kit/wiki && python3 bin/lint-wiki && python3 bin/gen-indexes
 ~/agent-kit/bin/check
 ```
 
-`gen-indexes` rewrites the lane indexes from note frontmatter; commit its output with the
-last triage commit. `bin/check` should no longer report the inbox advisory.
-
-Report what landed where and what was deleted, with the note count. A note the owner
-deferred stays in the inbox and is dealt with the next time the triage is invoked.
+Commit regenerated indexes with the final triage commit and report counts of
+promoted, amended, deleted, and deferred notes.

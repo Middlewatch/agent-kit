@@ -1,167 +1,98 @@
 ---
 name: deep-research
 disable-model-invocation: true
-description: "Web research whose answer persists as a cited wiki report, with delegated researchers and refuters. Use when the owner asks for research or a report. Not for a quick lookup."
+description: "Web research whose answer persists as a cited wiki report, with independent research and refutation passes. Use when the owner asks for research or a report. Not for a quick lookup."
 ---
 
 # Deep research (two modes)
 
-Every run ends identically: a cited report per `references/report-spec.md`, filed into
-`~/agent-kit/wiki`, its sources appended to the lane's link-map so future agents can find them by
-grep. The mode only decides how evidence gets collected. You are the
+Every run produces one cited report per `references/report-spec.md`, filed into
+`~/agent-kit/wiki`, with sources appended to the lane's link-map. You are the
 orchestrator in both modes and the sole writer of the final report.
-
-The engine is the agent-delegate extension's `delegate` tool with its named research agents
-and a per-child `resultSchema`: bounded fresh-context children with web access whose final
-message is one JSON object validated against the caller's schema.
 
 ## Pick the mode
 
-- **research** (default): you drive the search; delegated typed children assist. Reach for it
-  on most questions: a factual lookup, a comparison, a "how does X work", anything a focused
-  reader settles with 5–15 sources.
-- **deep**: delegate fan-out, with fresh-context typed researchers per sub-question and
-  independent refuters per claim. Reach for it when the user says "deep research",
-  "comprehensive", or "collect everything", when the question needs many sources across
-  source *types* (papers, vendor docs, practitioner reports), or when it decomposes into 4+
-  independently researchable sub-questions.
+- **research (default):** orchestrator-led search, assisted by subagents only
+  when a topic spans distinct extra domains. Use for factual comparisons or
+  questions settled with 5 to 15 sources.
+- **deep:** parallel subagent fan-out per sub-question followed by independent
+  fresh-context refutation per load-bearing claim. Use when asked for deep or
+  comprehensive research, when evidence must span multiple source types
+  (papers, vendor docs, practitioner reports), or when the topic decomposes
+  into 4+ independent angles.
 
-Explicit user wording wins. When in doubt, start in research mode. If scoping reveals the
-question is wider than it looked, say so and escalate to deep mode with the scoping work kept.
+Explicit user wording wins. Start in research mode when unsure and escalate to
+deep mode if scoping widens.
 
 ## 0. Scope (both modes)
 
-Restate the question as a verifiable goal. When the goal is genuinely underspecified (missing budget,
-region, timeframe, use-case, or definition of "best"), ask the user clarifying questions first. A
-sharp question is worth more than ten searches against a vague one.
+Restate the question as a verifiable goal. Ask clarifying questions first only
+when missing constraints (budget, timeframe, region, use-case, or success
+criteria) would steer the search in the wrong direction.
 
-## The delegation surface (both modes)
+## Delegation across harnesses
 
-There are two child roles, carried by the extension's versioned agent definitions
-(`agent` param; both are research-profile children with web access):
+Use whatever subagent tool the active harness provides:
 
-- **`agent: "researcher"`**: the brief carries the main question, one sub-question or domain
-  angle, and the coverage obligations; `resultSchema` is the verbatim content of
-  `references/findings.schema.json`.
-- **`agent: "refuter"`**: the brief carries one claim, its original source URL, and an explicit
-  instruction to search for independent contradiction; `resultSchema` is the verbatim content
-  of `references/verdict.schema.json`. The refuter definition escalates to the judge tier by
-  default, because verification belongs in the strongest reasoning class.
+- **Antigravity CLI:** `invoke_subagent` (or `run_workflow` for large parallel
+  fan-outs) with clear read-only researcher or refuter prompts.
+- **Pi:** `delegate` (`agent: "researcher"` with `references/findings.schema.json`,
+  `agent: "refuter"` with `references/verdict.schema.json`).
+- **Fallback (no subagent tool):** run the passes sequentially, writing raw
+  findings to the scratchpad before starting the refutation pass so evidence
+  collection stays separated from verification.
 
-Typed-return obligations: every child's final message is validated against the schema by the
-extension and fails closed on invalid data. There is no repair pass, and no second model may
-invent facts absent from the child's evidence. A validation failure surfaces as a typed error
-naming the child. On a typed error, re-delegate once with a sharper brief; a second failure
-marks that sub-question's claims (or that claim) **[unverified]**. Leave an invalid return
-invalid, since the schema gate is the anti-fabrication boundary.
-
-Scheduling: emit the `delegate` calls together so they run concurrently. Target at least 8
-concurrent children when the work decomposes that far; never more than 12. The typed pool
-bound refuses a 13th concurrent call, so queue the remainder behind the first completions.
-
-Model routing: the extension owns every model slug in its tier table. Research children
-default to the analyst tier; the orchestrator may escalate a hard sub-question with the `tier`
-(`judge`) or `thinking` (`high`) params, and can never name a model.
+Issue independent subagent calls concurrently in one turn. Require each child
+to return structured findings matching `references/findings.schema.json`
+(researcher) or `references/verdict.schema.json` (refuter). When a child's
+output is malformed or missing source URLs, re-run once with a sharper brief;
+if it still fails, carry that angle or claim marked **[unverified]** rather
+than inventing evidence.
 
 ## Research mode (default)
 
-Orchestrator-led: your context holds the whole picture, delegated children cover the ground
-you'd otherwise cover thinly.
-
-1. **Sketch the angles.** 2–4 angles that jointly settle the question, including the
-   counter-case when the topic has a controversy or hype dimension.
-2. **Search–read–compact loop, one angle at a time.** Several searches with varied phrasings;
-   `web_fetch` and read the promising primary sources; write compact findings notes
-   (claim / URL / date / short quote) and move on. The notes are what carries forward, and a page's
-   job ends at extraction. This discipline is what keeps one context deep instead of full.
-3. **Delegate the domains you'd shortchange.** When the topic spans 2+ distinct domains (e.g. a
-   hardware question with a legal angle), keep the primary domain and send one researcher
-   child per extra domain, per the delegation surface above.
-4. **Verify before writing.** For each load-bearing claim (the ones where being wrong changes
-   the conclusion): one refuter child, per the delegation surface above, because verification belongs
-   in a context that didn't form the belief. Claims lacking independent confirmation ship
-   marked **[unverified]**.
-5. **Finish** per the shared finish below.
+1. **Sketch 2 to 4 angles** that jointly settle the question, including a
+   counter-case angle whenever hype or controversy applies.
+2. **Search, fetch, extract.** Run varied queries, read promising primary
+   sources, save compact notes (claim, URL, date, short quote) to the
+   scratchpad, and move on so raw pages do not bloat context.
+3. **Delegate extra domains** if the topic crosses distinct specialties.
+4. **Verify load-bearing claims** with an independent fresh-context refuter
+   pass that actively searches for counter-evidence. Mark unconfirmed claims
+   **[unverified]**.
+5. **Finish** per Shared finish below.
 
 ## Deep mode
 
-### 1. Decompose
-
-Write the sub-questions whose answers jointly settle the main question, each independently
-researchable (a researcher who sees only that sub-question and the main question can still do
-useful work). Two coverage rules, both learned from graded runs:
-
-- **Source-type coverage:** when the question asks what evidence supports, aim at least one
-  sub-question at measured/academic evidence (papers, benchmarks, studies) and one at
-  practitioner or critic reports, since vendor docs alone answer only what vendors say.
-- **Counter-case coverage:** when the topic has a controversy, failure-mode, or hype angle,
-  spend one sub-question on it on purpose ("where does X fail / what do critics say?").
-
-Breadth: **standard** 4–6 sub-questions (default); **exhaustive** 8–12 (user says "thorough"/
-"comprehensive", or the stakes are high).
-
-### 2. Phase A: research fan-out
-
-One researcher child per sub-question, all `delegate` calls emitted together so they run
-concurrently per the scheduling rule above. Read each returned findings object; collect any
-`gaps`.
-
-**Partial failure is normal.** A child whose return fails validation surfaces a typed error
-naming the child; re-delegate that sub-question once with a sharper brief, and where the
-second attempt also fails, carry the sub-question's angles as **[unverified]** rather than
-dropping the angle silently.
-
-### 3. Phase B: select load-bearing claims (you, in your own context)
-
-You hold the full cross-researcher picture, so select the claims yourself: the ones the final
-answer stands on, where being wrong would change the conclusion. Take surprising, single-sourced, or
-decision-driving claims first. Cap: standard ≤6, exhaustive ≤10.
-
-### 4. Phase C: verify fan-out
-
-One refuter child per selected claim, per the delegation surface above. Fresh context
-guarantees each claim is judged by a researcher that had no hand in producing it. At exhaustive
-breadth, run 3 refuters per claim and let the majority decide; at standard, the single
-refuter's verdict stands. That asymmetry is deliberate. At exhaustive breadth the 8–12
-researchers fill the typed pool, so schedule refuters behind researcher completions.
-
-### 5. Phase D: synthesize (you, sole writer)
-
-Write the report yourself from the verified findings, per `references/report-spec.md`: answer up
-front, themes over sources, inline `[n]` citations that resolve to sources actually read. A
-refuted load-bearing claim appears as contested with its counter-evidence; an unconfirmed claim
-carries **[unverified]** inline. State inference as inference. Then the shared finish.
+1. **Decompose** into independently researchable sub-questions: 4 to 6 for
+   standard breadth, 8 to 12 for exhaustive breadth. Include at least one angle
+   targeting measured or academic evidence and one targeting practitioner
+   criticism or failure modes.
+2. **Phase A (research fan-out):** launch all researchers concurrently. Read
+   returned findings and note gaps.
+3. **Phase B (select load-bearing claims):** in root context, pick the claims
+   where being wrong would reverse the conclusion (cap: 6 standard, 10
+   exhaustive). Prioritize surprising, single-sourced, or decision-driving
+   claims.
+4. **Phase C (verify fan-out):** launch one fresh-context refuter per selected
+   claim (up to 3 per claim at exhaustive breadth, majority rules).
+5. **Phase D (synthesize):** write the report yourself per
+   `references/report-spec.md`: answer up front, themes over sources, inline
+   `[n]` citations pointing only to sources actually read. Present refuted
+   claims as contested with counter-evidence and mark unconfirmed claims
+   **[unverified]**. Label inference clearly.
 
 ## Shared finish
 
-1. **Citation lint (code gate):**
-   `python3 ~/agent-kit/skills/deep-research/bin/citation-lint.py <report.md>`. Fix anything
-   it names and re-run until exit 0.
-2. **File to the wiki** per `references/report-spec.md` §Wiki filing. The existing-note check
-   comes first. A note already covering the topic gets updated in place, and a new note is for
-   a new topic. Lane selection and creation follow the report spec; report any new
-   lane's name and rationale in the run summary.
-3. **Sources ledger:** append the run's section to `~/agent-kit/wiki/<lane>/link-maps/<domain>.md`
-   per report-spec §Sources ledger.
-4. **Report the run stats** to the user: mode and breadth, children launched, output tokens
-   if known, and the filed path.
-
-## Verification
-
-Two live-research rows cost real searches, so run them after changing this skill or the
-delegate surface:
-
-- **researcher**: one `delegate` call, `agent: "researcher"`, `resultSchema` = the verbatim
-  content of `references/findings.schema.json`, brief: "What is the current stable Node.js
-  LTS major version? Answer with findings per the schema." Expect schema-valid JSON: a
-  `findings` array with at least one finding whose `sourceUrl` is on nodejs.org.
-- **refuter**: one `delegate` call, `agent: "refuter"`, `resultSchema` = the verbatim content
-  of `references/verdict.schema.json`, brief: "Attempt to refute this claim using independent
-  sources: 'Node.js 24 is the current stable LTS major version.'" Expect schema-valid JSON: a
-  `refuted` boolean and a `reason`.
-
-Caller schemas must stay within the delegate surface's documented subset (`type`, `properties`,
-`required`, `items`, `enum`, `const`, `minimum`, `maximum`, `minLength`, `maxLength`,
-`minItems`, `maxItems`, `description`, `additionalProperties`; 8 192 bytes serialized). The two
-reference schemas are maintained inside that subset. Stay inside it (no `$schema`, `$ref`, `format`,
-or any other off-list keyword), since off-list schemas fail closed at call time.
+1. **Citation lint:** run
+   `python3 ~/agent-kit/skills/deep-research/bin/citation-lint.py <report.md>`
+   and fix every failure until exit 0.
+2. **Prose check:** run `slopcheck -w <report.md>` if on PATH and fix
+   convention flags.
+3. **File to the wiki** per `references/report-spec.md`. Check for an existing
+   note on the topic first and update it in place rather than creating a
+   duplicate; report any new lane created.
+4. **Update sources ledger:** append the run's sources to
+   `~/agent-kit/wiki/<lane>/link-maps/<domain>.md`.
+5. **Report run stats:** mode, breadth, subagents launched, verification
+   outcomes, and the filed path.

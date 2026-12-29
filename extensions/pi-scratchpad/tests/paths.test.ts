@@ -45,7 +45,7 @@ describe("resolveBase", () => {
 });
 
 describe("projectSlug", () => {
-  it("matches Claude Code's convention so both trees read alike", () => {
+  it("replaces path separators with hyphens for flat project slugs", () => {
     expect(projectSlug("/users/owner/projects/evoker")).toBe("-users-owner-projects-evoker");
   });
 

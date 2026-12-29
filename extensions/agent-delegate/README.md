@@ -19,8 +19,8 @@ preference order and a default reasoning level.
 
 ```json
 {
-  "extensions": { "pi-with-claude": "~/agent-kit/projects/pi-with-claude" },
-  "analyst": { "models": ["openai/gpt-6.2-astra", "pi-with-claude/sonnet"], "thinking": "low" }
+  "extensions": { "hyper": "~/agent-kit/pi/npm/node_modules/@charmland/pi-hyper-provider" },
+  "analyst": { "models": ["openai/gpt-6.2-astra", "hyper/glm-5.3"], "thinking": "low" }
 }
 ```
 
@@ -90,7 +90,7 @@ Workflow skills select work for this surface. The
 [deep review](~/agent-kit/skills/deep-review/SKILL.md) uses judge-tier refuters,
 and [Pi deep research](~/agent-kit/skills/deep-research/SKILL.md) controls
 research fan-out. These callers inherit the central routes rather than owning
-model slugs. Claude Code's separate subagent routing is outside this tool.
+model slugs.
 
 ## Agent definitions
 

@@ -706,8 +706,8 @@ test("an unknown tier is refused before any child spawns", async () => {
   const invocations = join(mkdtempSync(join(tmpdir(), "agent-delegate-tier-")), "invocations.log");
   process.env.AGENT_DELEGATE_STUB_INVOCATIONS = invocations;
   try {
-    const error = await catchError(callDelegate({ profile: "research", label: "bad-tier", tier: "opus", resultSchema: TINY_SCHEMA }));
-    assert.match(error.message, /unsupported delegate tier: opus/);
+    const error = await catchError(callDelegate({ profile: "research", label: "bad-tier", tier: "titan", resultSchema: TINY_SCHEMA }));
+    assert.match(error.message, /unsupported delegate tier: titan/);
     assert.ok(!existsSync(invocations), "no child was spawned for the refused tier");
   } finally {
     env.restore();

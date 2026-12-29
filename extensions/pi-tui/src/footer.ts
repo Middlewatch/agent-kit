@@ -2,7 +2,7 @@
  * Three labeled footer lines replacing the stock cluster:
  *
  *   ~/projects/agent-kit ⎇ main · fix-footer
- *   model claude-4.5 · think high · ctx 12.3% of 200k · in 12k · out 3k · hit 98% · $0.42
+ *   model gemini-4 · think high · ctx 12.3% of 200k · in 12k · out 3k · hit 98% · $0.42
  *   delegate idle · scratchpad ready
  *
  * Stock semantics carried over: ↑/↓ were input/output totals, R/W cache

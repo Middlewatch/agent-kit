@@ -1,9 +1,9 @@
 # Agent kit repository
 
 One portable repo that is also its own install target, `~/agent-kit`.
-Components: `guidance/` (the global guide, Claude adapter, workspace
+Components: `guidance/` (the global guide, teaching playbook, workspace
 overlays), `skills/`, `extensions/` (pi), `tools/`, `bin/` (`install`,
-`check`), and one state directory per harness (`pi/`, `claude/`, `gemini/`;
+`check`), and one state directory per harness (`pi/`, `gemini/`;
 tracked links only, state gitignored). `deployments.json` is the table
 `bin/install` reads; `README.md` explains the layout and the install.
 
@@ -16,12 +16,12 @@ tracked links only, state gitignored). `deployments.json` is the table
   checkout. `bin/check --lint` is the gate; `bin/lint-exempt.txt` lists the
   history directories it skips. Machine facts live in the untracked
   `~/agent-kit/MACHINE.md`.
-- Always-loaded files (`guidance/AGENTS.md`, `guidance/CLAUDE.md`,
-  `guidance/workspaces/*/AGENTS.md`, this file) stay at or under 240 lines;
-  procedures go into skills or linked documentation.
+- Keep always-loaded files (`guidance/AGENTS.md`,
+  `guidance/workspaces/*/AGENTS.md`, this file) concise; procedures go into
+  skills or linked documentation.
 - Pi loads the kit as a local package: the pi manifest (`package.json`)
-  declares extensions, prompts, and skills. Claude Code reaches the skills
-  through the tracked `claude/skills` link. Tools
+  declares extensions, prompts, and skills. Antigravity CLI reaches the guide
+  and skills through the tracked `gemini/config/` links. Tools
   build from their own directory with the command in `deployments.json`; a
   missing toolchain skips the tool.
 - Each tool and extension keeps its own README, tests, and design doc in its
@@ -33,12 +33,13 @@ tracked links only, state gitignored). `deployments.json` is the table
 
 ```bash
 bin/check                    # install state on this machine
-bin/check --lint             # tracked tree: paths, hosts, line budgets
+bin/check --lint             # tracked tree: paths and local identifiers
 python3 tests/test_check.py  # installer and checker against the fixture kit
 ```
 
-Tool suites run in their directories (`zig build test`, `go test ./...`,
-`tests/run.sh`). Run the three gates above after any change to `bin/`,
+Component test suites run in their directories (for example
+`python3 tools/journal-adapters/test_adapters.py` and extension `npm test`
+suites). Run the three gates above after any change to `bin/`,
 `deployments.json`, or an always-loaded file.
 
 ## Voice

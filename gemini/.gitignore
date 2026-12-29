@@ -1,4 +1,4 @@
-# Antigravity CLI state lives here (~/.gemini is a symlink to this directory); only the kit links are tracked.
+# Antigravity CLI state lives here (~/.gemini is a symlink to this directory); only the kit links and plugins are tracked.
 *
 !.gitignore
 !config/
@@ -7,4 +7,12 @@ config/*
 !config/skills
 !config/agents/
 !config/agents/*.md
-!config/hooks.json
+!config/plugins/
+config/plugins/*
+!config/plugins/autojournal/
+config/plugins/autojournal/*
+!config/plugins/autojournal/plugin.json
+!config/plugins/autojournal/hooks.json
+!config/plugins/autojournal/rules/
+config/plugins/autojournal/rules/*
+!config/plugins/autojournal/rules/AGENTS.md

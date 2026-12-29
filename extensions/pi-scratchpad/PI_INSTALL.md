@@ -31,7 +31,7 @@ Proof that the path reaches a real session:
 
 ```bash
 rm -rf /tmp/sp-smoke /tmp/sp-base && mkdir -p /tmp/sp-smoke && cd /tmp/sp-smoke
-PI_SCRATCHPAD_BASE=/tmp/sp-base pi -p --model haiku --thinking off \
+PI_SCRATCHPAD_BASE=/tmp/sp-base pi -p --model deepseek-v4.1-flash --thinking off \
   -e <kit>/extensions/pi-scratchpad/src/index.ts \
   'Use the bash tool once to run exactly: printf hello > "$PI_SCRATCHPAD/note.txt" && echo "$PI_SCRATCHPAD". Then reply with the path only.'
 find /tmp/sp-base            # expect <base>/-tmp-sp-smoke/<session-uuid>/scratchpad/note.txt
@@ -42,7 +42,7 @@ To exercise the reaper in the same tree:
 ```bash
 mkdir -p /tmp/sp-base/-tmp-old/dead/scratchpad
 touch -d '30 days ago' /tmp/sp-base/-tmp-old/dead/scratchpad /tmp/sp-base/-tmp-old/dead
-cd /tmp/sp-smoke && PI_SCRATCHPAD_BASE=/tmp/sp-base pi -p --model haiku --thinking off \
+cd /tmp/sp-smoke && PI_SCRATCHPAD_BASE=/tmp/sp-base pi -p --model deepseek-v4.1-flash --thinking off \
   -e <kit>/extensions/pi-scratchpad/src/index.ts 'Reply with the single word: ok'
 find /tmp/sp-base            # the -tmp-old tree is gone; recent sessions survive
 ```

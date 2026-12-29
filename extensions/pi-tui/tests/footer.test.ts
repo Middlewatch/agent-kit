@@ -61,7 +61,7 @@ describe("sessionLine", () => {
 	it("labels every value", () => {
 		const line = sessionLine(
 			facts({
-				model: "claude-4",
+				model: "gemini-4",
 				thinking: "high",
 				contextPercent: 12.34,
 				contextWindow: 200_000,
@@ -75,7 +75,7 @@ describe("sessionLine", () => {
 			style,
 		);
 		expect(line).toBe(
-			"<dim>model</> <text>claude-4</>" +
+			"<dim>model</> <text>gemini-4</>" +
 				"<dim> · </><dim>think</> <text>high</>" +
 				"<dim> · </><dim>ctx</> <text>12.3%</> <dim>of 200k</>" +
 				"<dim> · </><dim>in</> 12k" +

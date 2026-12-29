@@ -23,10 +23,9 @@ round-one material.
 ## Workspace
 
 `~/agent-kit/projects/circuits/` is the only place this session writes. One `*.md`
-per circuit at the repo root, kebab-case slug. `CONTEXT.md` holds canonical terms
-under the `glossary` skill's discipline; record a term the moment a round settles
-it. `NOTES.md` holds raw notes on my world: tools, channels, and my own names for
-both. Scratch goes to `$PI_SCRATCHPAD`.
+per circuit at the repo root, kebab-case slug. `CONTEXT.md` holds canonical terms;
+record a term the moment a round settles it. `NOTES.md` holds raw notes on my world:
+tools, channels, and my own names for both. Scratch goes in the session scratchpad.
 
 ## Procedure
 
@@ -50,7 +49,7 @@ both. Scratch goes to `$PI_SCRATCHPAD`.
 
 4. **Grill in rounds.** Map the open decisions as a tree. The frontier is every
    question whose prerequisites are settled; ask the whole frontier in one
-   `ask_user_question` call per round, then recompute. Open-ended questions
+   interactive question call (`ask_question` / `ask_user_question`) per round, then recompute. Open-ended questions
    (naming, "what does a good run actually produce?") go in chat prose. Push the
    checkpoint right: do the maximal work before involving me, so I am asked once,
    late, with everything prepared, and asked through a brief (what was produced,

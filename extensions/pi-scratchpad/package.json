@@ -1,7 +1,7 @@
 {
   "name": "pi-scratchpad",
   "version": "0.0.1",
-  "description": "Session-scoped scratch directory for Pi, matching Claude Code's scratchpad convention so shared skills resolve on every harness.",
+  "description": "Session-scoped scratch directory for Pi so shared skills resolve consistently across harnesses.",
   "type": "module",
   "private": true,
   "license": "MIT",

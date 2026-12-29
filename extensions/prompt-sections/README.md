@@ -42,6 +42,9 @@ from `event.systemPrompt`, pi's own rendering of the live tool set, edits
 them, and sets `options.sections.tools` and `options.sections.rules`. A
 section set under a stock name replaces that section where it sits. Tools
 added or removed by other extensions flow through without a change here.
+Editing sections in place replaced a whole-prompt template rewriter
+(`sysprompt-editor`, retired in git history) that broke whenever pi reworded
+stock prose and opted out of per-section patches.
 
 ## Limits
 

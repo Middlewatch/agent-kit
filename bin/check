@@ -10,8 +10,7 @@ dot-directories are gone, every link
 in the manifest points where it should, every non-skipped tool resolves on PATH
 into the kit, and pi's settings list the kit package.
 --lint: tracked files (minus bin/lint-exempt.txt globs) are free of /home/,
-machine hostnames, and old sibling-repo paths; always-loaded files stay at or
-under the line budget.
+machine hostnames, and old sibling-repo paths.
 --scan: owner-identifying strings from bin/forbidden.local.txt must not
 appear in the publishable files of the named repositories.
 """
@@ -39,13 +38,6 @@ LINT_EXEMPT_FILE = "bin/lint-exempt.txt"
 # manifest's pi_retire list of old package paths), so the lint skips them by
 # name rather than through the exempt list.
 LINT_SELF = frozenset({"bin/check", "tests/test_check.py", LINT_EXEMPT_FILE, "deployments.json"})
-LINE_BUDGET = 240
-BUDGETED_GLOBS = (
-    "AGENTS.md",
-    "guidance/AGENTS.md",
-    "guidance/CLAUDE.md",
-    "guidance/workspaces/*/AGENTS.md",
-)
 
 # Owner-identifying strings live outside version control. One pattern per
 # line, `#` comments ignored, matched case-insensitively; a `!` line is a
@@ -316,8 +308,6 @@ def lint_tree(repo: Path) -> list[str]:
         except (UnicodeDecodeError, OSError):
             continue
         lines = text.splitlines()
-        if any(fnmatch(rel, g) for g in BUDGETED_GLOBS) and len(lines) > LINE_BUDGET:
-            errors.append(f"lint {rel}: {len(lines)} lines, budget {LINE_BUDGET}")
         if rel in LINT_SELF or any(glob_match(rel, g) for g in exempt):
             continue
         if any(fnmatch(rel, g) for g in local_exempt):

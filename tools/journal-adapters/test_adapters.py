@@ -20,7 +20,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-import unittest.mock
 from io import StringIO
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -34,7 +33,6 @@ def load(name: str):
     return module
 
 
-cc = load("claude_code")
 agy = load("antigravity")
 
 FAKE_BINARY = """#!/usr/bin/env python3
@@ -206,58 +204,9 @@ class AntigravityHook(HookHarness):
             self.assertEqual(json.loads(done.stdout), {"decision": "allow"})
 
 
-def cc_user(text, uuid="turn-1"):
-    return {"type": "user", "uuid": uuid, "timestamp": "2026-08-05T12:00:00Z", "message": {"content": text}}
-
-
-def cc_assistant(blocks, stop_reason="end_turn"):
-    return {"type": "assistant", "message": {"stop_reason": stop_reason, "content": blocks}}
-
-
-class ClaudeCodeHook(HookHarness):
-    def setUp(self):
-        super().setUp()
-        patch = unittest.mock.patch.object(cc, "TRANSCRIPT_QUIET_INTERVAL_S", 0.0)
-        patch.start()
-        self.addCleanup(patch.stop)
-
-    def stop(self, rows):
-        path = self.write_jsonl("transcript.jsonl", rows)
-        return self.run_hook(cc, {"session_id": "s1", "transcript_path": path, "cwd": "/srv/checkout"})
-
-    def test_publishes_terminal_text_and_tool_names(self):
-        (got,) = self.stop([
-            cc_user("where did the deploy fail?"),
-            cc_assistant([{"type": "text", "text": "Checking."}, {"type": "tool_use", "name": "Bash", "input": {"command": "secret"}}], "tool_use"),
-            {"type": "user", "message": {"content": [{"type": "tool_result", "content": "log"}]}},
-            cc_assistant([{"type": "text", "text": "the arm64 job"}]),
-        ])
-        self.assertEqual(got["harness"], "claude-code")
-        self.assertEqual(got["turn_id"], "turn-1")
-        self.assertEqual(got["user_content"], "where did the deploy fail?")
-        self.assertEqual(got["assistant_result"], "the arm64 job")
-        self.assertEqual(got["tools"], [{"name": "Bash"}])
-        self.assertEqual(got["workspace_root"], "/srv/checkout")
-        self.assertNotIn("secret", json.dumps(got))
-
-    def test_machine_injected_entry_never_starts_a_turn(self):
-        (got,) = self.stop([
-            cc_user("start the build"),
-            cc_assistant([{"type": "text", "text": "Started."}]),
-            cc_user("<task-notification>done</task-notification>", uuid="turn-2"),
-            cc_assistant([{"type": "text", "text": "The build passed."}]),
-        ])
-        self.assertEqual(got["turn_id"], "turn-1")
-        self.assertEqual(got["assistant_result"], "Started.\n\nThe build passed.")
-
-    def test_skips_a_turn_without_terminal_text(self):
-        with unittest.mock.patch.object(cc, "TRANSCRIPT_SETTLE_TIMEOUT_S", 0.1):
-            self.assertEqual(self.stop([cc_user("run it"), cc_assistant([{"type": "tool_use", "name": "Bash"}], "tool_use")]), [])
-
-
 @unittest.skipUnless(REAL_BINARY, "autojournal is not on PATH")
 class InstalledBinary(HookHarness):
-    """The payloads are accepted by the installed engine, in a scratch root."""
+    """The payload is accepted by the installed engine, in a scratch root."""
 
     def setUp(self):
         super().setUp()
@@ -279,13 +228,6 @@ class InstalledBinary(HookHarness):
         self.run_hook(agy, payload)
         self.assertEqual(sorted(self.field(p, "turn_id") for p in self.episodes()), ["step-0", "step-0+10"])
         self.assertIn("- read /srv/repo/notes.md", self.episodes()[0].read_text())
-
-    def test_claude_code_publish(self):
-        with unittest.mock.patch.object(cc, "TRANSCRIPT_QUIET_INTERVAL_S", 0.0):
-            path = self.write_jsonl("transcript.jsonl", [cc_user("where did the deploy fail?"),
-                                                         cc_assistant([{"type": "text", "text": "the arm64 job"}])])
-            self.run_hook(cc, {"session_id": "s1", "transcript_path": path, "cwd": "/srv/checkout"})
-        self.assertEqual([self.field(p, "harness") for p in self.episodes()], ["claude-code"])
 
 
 if __name__ == "__main__":

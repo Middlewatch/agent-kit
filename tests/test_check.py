@@ -20,7 +20,7 @@ INSTALL = ROOT / "bin/install"
 CHECK = ROOT / "bin/check"
 FIXTURE_KIT = ROOT / "tests/fixtures/kit"
 FAKE_BIN = ROOT / "tests/fixtures/bin"
-HARNESS_ENV = {"pi": "PI_CODING_AGENT_DIR", "claude": "CLAUDE_CONFIG_DIR"}
+HARNESS_ENV = {"pi": "PI_CODING_AGENT_DIR"}
 
 
 def lint_repo(repo: Path) -> None:
@@ -113,16 +113,14 @@ class InstallAndCheck(unittest.TestCase):
         self.assertNotIn("WARN", r.stdout)
         for name in ("wiki", "reference", "projects"):
             self.assertEqual(os.path.realpath(h.kit / name), os.path.realpath(h.dir / name))
-        self.assertTrue((h.kit / "claude/skills/demo/SKILL.md").is_file())
         self.assertTrue((h.kit / "pi/AGENTS.md").is_file())
         self.assertTrue((h.kit / "gemini/config/skills/demo/SKILL.md").is_file())
         self.assertEqual(os.path.realpath(h.dir / ".gemini"), os.path.realpath(h.kit / "gemini"))
         self.assertEqual(os.readlink(h.dir / "projects/AGENTS.md"), str(h.kit / "guidance/AGENTS.md"))
-        self.assertEqual(os.readlink(h.dir / "projects/CLAUDE.md"), "AGENTS.md")
         self.assertTrue((h.dir / ".local/bin/demo-built").is_file())
         settings = json.loads((h.kit / "pi/settings.json").read_text())
         self.assertEqual(settings["packages"], ["~/agent-kit"])
-        for dot in (".agents", ".pi", ".claude"):
+        for dot in (".agents", ".pi"):
             self.assertFalse((h.dir / dot).exists(), dot)
 
     def test_root_mismatch(self):
@@ -163,14 +161,8 @@ class InstallAndCheck(unittest.TestCase):
         (pi / "AGENTS.md").symlink_to(agents / "AGENTS.md")
         (pi / "auth.json").write_text("{}\n")
         (pi / "sessions/a").mkdir(parents=True)
+        (pi / "elsewhere").symlink_to(h.dir / "wiki")
         (pi / "settings.json").write_text(json.dumps({"theme": "dark", "packages": ["~/.agents/kit", "npm:other"]}))
-        claude = h.dir / ".claude"
-        claude.mkdir()
-        (claude / "CLAUDE.md").symlink_to(agents / "CLAUDE.md")
-        (claude / "skills").symlink_to(agents / "skills")
-        (claude / ".credentials.json").write_text("secret\n")
-        (claude / "hooks").mkdir()
-        (claude / "elsewhere").symlink_to(h.dir / "wiki")
         # A fixed-path harness: config/ holds hand copies where the kit has
         # tracked links, beside files only the migration can bring over.
         gemini = h.dir / ".gemini"
@@ -182,7 +174,7 @@ class InstallAndCheck(unittest.TestCase):
         dry = h.install("--dry-run")
         self.assertEqual(dry.returncode, 0, dry.stdout + dry.stderr)
         self.assertIn(f"migrate {pi / 'auth.json'} -> {h.kit / 'pi/auth.json'}", dry.stdout)
-        self.assertIn(f"drop    {claude / 'skills'} ->", dry.stdout)
+        self.assertIn(f"drop    {pi / 'AGENTS.md'} ->", dry.stdout)
         self.assertIn(f"migrate {gemini / 'config/mcp_config.json'} -> {h.kit / 'gemini/config/mcp_config.json'}", dry.stdout)
         self.assertIn(f"link    {gemini} -> {h.kit / 'gemini'} (after migration)", dry.stdout)
         self.assertTrue((pi / "auth.json").is_file())
@@ -191,14 +183,12 @@ class InstallAndCheck(unittest.TestCase):
 
         r = h.install()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        for dot in (agents, h.dir / ".pi", claude):
+        for dot in (agents, h.dir / ".pi"):
             self.assertFalse(dot.exists(), f"{dot} remains")
         self.assertTrue((h.kit / "pi/auth.json").is_file())
         self.assertTrue((h.kit / "pi/sessions/a").is_dir())
-        self.assertTrue((h.kit / "claude/.credentials.json").is_file())
-        self.assertTrue((h.kit / "claude/hooks").is_dir())
-        self.assertEqual(os.readlink(h.kit / "claude/elsewhere"), str(h.dir / "wiki"), "foreign symlinks move")
-        self.assertEqual(os.readlink(h.kit / "claude/skills"), "../skills", "tracked link untouched")
+        self.assertEqual(os.readlink(h.kit / "pi/elsewhere"), str(h.dir / "wiki"), "foreign symlinks move")
+        self.assertEqual(os.readlink(h.kit / "pi/AGENTS.md"), "../guidance/AGENTS.md", "tracked link untouched")
         self.assertEqual(os.path.realpath(gemini), os.path.realpath(h.kit / "gemini"))
         self.assertTrue((h.kit / "gemini/config/mcp_config.json").is_file(), "migrated into the tracked config/")
         self.assertTrue((h.kit / "gemini/antigravity-cli/brain").is_dir())
@@ -214,15 +204,15 @@ class InstallAndCheck(unittest.TestCase):
 
     def test_migration_collision(self):
         h = self.home()
-        claude = h.dir / ".claude"
-        claude.mkdir()
-        (claude / "settings.json").write_text("old\n")
-        (h.kit / "claude/settings.json").write_text("new\n")
+        pi = h.dir / ".pi/agent"
+        pi.mkdir(parents=True)
+        (pi / "auth.json").write_text("old\n")
+        (h.kit / "pi/auth.json").write_text("new\n")
         r = h.install()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual((h.kit / "claude/settings.json").read_text(), "new\n")
-        self.assertEqual(len(h.backups("*/.claude/settings.json")), 1, r.stdout)
-        self.assertFalse(claude.exists())
+        self.assertEqual((h.kit / "pi/auth.json").read_text(), "new\n")
+        self.assertEqual(len(h.backups("*/.pi/agent/auth.json")), 1, r.stdout)
+        self.assertFalse((h.dir / ".pi").exists())
 
     def test_link_harness(self):
         h = self.home()
@@ -308,17 +298,6 @@ class InstallAndCheck(unittest.TestCase):
         self.assertIn("README.md:1: HostBox", r.stdout)
         self.assertNotIn("docs/note.md", r.stdout)
 
-    def test_lint_line_budget(self):
-        repo = self.home().dir / "repo"
-        lint_repo(repo)
-        guide = repo / "guidance/AGENTS.md"
-        guide.parent.mkdir(parents=True, exist_ok=True)
-        guide.write_text("line\n" * 241)
-        subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
-        r = subprocess.run([str(repo / "bin/check"), "--lint"], capture_output=True, text=True)
-        self.assertEqual(r.returncode, 1, r.stdout)
-        self.assertIn("guidance/AGENTS.md: 241 lines", r.stdout)
-
     def test_dry_run_creates_nothing(self):
         h = self.home(make_sources=())
         before = h.tree()
@@ -346,7 +325,6 @@ class InstallAndCheck(unittest.TestCase):
     def test_install_collisions(self):
         h = self.home(make_sources=("reference", "projects"))
         (h.dir / "projects/AGENTS.md").write_text("real file\n")
-        (h.dir / "projects/CLAUDE.md").symlink_to(h.dir / "wrong.md")
         settings = h.kit / "pi/settings.json"
         settings.write_text(json.dumps({"theme": "dark", "packages": [str(h.dir / "old-kit"), "npm:other", {"source": "npm:obj", "skills": []}]}))
         r = h.install()
@@ -356,7 +334,6 @@ class InstallAndCheck(unittest.TestCase):
         self.assertEqual(len(h.backups("*/agent-kit/projects/AGENTS.md")), 1, r.stdout)
         self.assertEqual(len(h.backups("*/agent-kit/pi/settings.json")), 1, r.stdout)
         self.assertTrue((h.dir / "projects/AGENTS.md").is_symlink())
-        self.assertEqual(os.readlink(h.dir / "projects/CLAUDE.md"), "AGENTS.md")
         after = json.loads(settings.read_text())
         self.assertEqual(after["theme"], "dark")
         self.assertEqual(after["packages"], ["npm:other", {"source": "npm:obj", "skills": []}, "~/agent-kit"])

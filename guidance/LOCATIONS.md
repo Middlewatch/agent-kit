@@ -17,17 +17,16 @@ instruction works on every machine.
 Edit in place, commit, and let `bin/install` and `bin/check` keep the
 deployment honest. Keep machine facts and owner identifiers out of tracked
 files; `bin/check --lint` enforces it with the patterns in the untracked
-`bin/forbidden.local.txt`. The untracked machine files (`MACHINE.md`,
-`system-tools-index.md`, `verification-toolbox.md`) sit at the root beside the
-bindings, gitignored by name.
+`bin/forbidden.local.txt`. The untracked machine file (`MACHINE.md`) sits at
+the root beside the bindings, gitignored by name.
 
 ## Harness directories
 
-`~/agent-kit/pi`, `~/agent-kit/claude`, `~/agent-kit/gemini`: each harness's
+`~/agent-kit/pi`, `~/agent-kit/gemini`: each harness's
 config and state directory, selected by its environment variable
-(`PI_CODING_AGENT_DIR`, `CLAUDE_CONFIG_DIR`) or, for Antigravity CLI, by the
-`~/.gemini` symlink the installer leaves. Git tracks only the links into the kit (`AGENTS.md`,
-`CLAUDE.md`, or `config/GEMINI.md`, and `skills`); credentials, sessions,
+(`PI_CODING_AGENT_DIR`) or, for Antigravity CLI, by the
+`~/.gemini` symlink the installer leaves. Git tracks only the links into the kit (`AGENTS.md`
+or `config/GEMINI.md`, and `skills`); credentials, sessions,
 caches, and settings live there untracked.
 
 Harnesses write their own state here. Agents edit pi's `settings.json` through
@@ -60,21 +59,20 @@ when notes pass 30 days untriaged.
 
 ### `~/agent-kit/journals`
 
-Session capture from the separately installed `autojournal` extension:
-per-turn episodes, append-only, machine-local, untracked.
+Session capture from `autojournal`: per-turn Markdown episodes, append-only,
+machine-local, untracked.
 
-Written by the autojournal capture adapter; agents read through its
-`memory_search` tool or grep and leave episodes unedited.
+Written by the Pi `autojournal` extension or the Antigravity CLI Stop hook
+(`~/agent-kit/tools/journal-adapters/antigravity.py`). Agents recall episodes
+via `memory_search` in Pi, `autojournal search` on the CLI, or `rg`, and leave
+episode files unedited.
 
 ### `~/agent-kit/reference`
 
 Reference material agents read before writing: coding-language packs
 (`coding-languages/<lang>/`), each with `CONVENTIONS.md` and toolchain
-references.
-
-`~/agent-kit/reference` is one git repo and each pack is a directory under
-`coding-languages/`. Additions go through the `harvest` skill with the code
-that proves the finding.
+references. Verify that a pack matches the installed toolchain version before
+treating it as authoritative.
 
 ### `~/agent-kit/projects`
 
@@ -97,5 +95,5 @@ Other roots (third-party reference checkouts, day-job work, research,
 experiments, archives, model weights, datasets) are machine-specific and are
 described in `~/agent-kit/MACHINE.md`, which is untracked; see
 `MACHINE.md.example` for the template. A workspace root that wants its own
-standing instructions takes an `AGENTS.md` (plus `CLAUDE.md -> AGENTS.md`);
+standing instructions takes an `AGENTS.md`;
 `workspaces/` holds the owner's overlays as examples.

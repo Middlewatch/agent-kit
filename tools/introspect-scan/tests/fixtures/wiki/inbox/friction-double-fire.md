@@ -1,1 +1,0 @@
-# friction: sweep fired twice

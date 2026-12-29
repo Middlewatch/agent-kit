@@ -3,7 +3,7 @@
 Pi extensions that ship with the kit. Each top-level directory is one
 extension; the kit's `package.json` lists their entry points, so `bin/install`
 registering the kit as a pi package loads all of them. Anything with its own
-release cadence (`autojournal`, `claude-go`, `context-fold`) lives in its own
+release cadence (`autojournal`, `context-fold`) lives in its own
 repo and is installed separately.
 
 - `pageview`: serves browser artifacts (HTML, SVG, PDF) from the session cwd
