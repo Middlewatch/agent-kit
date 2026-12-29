@@ -6,3 +6,9 @@
 - Change: New skill `freecad-mentor` with `SKILL.md`, read-only diagnostic script `scripts/inspect_model.py` (inspecting `.FCStd`, `.step`, `.3mf`, and `.stl` via installed FreeCAD Python modules), and `references/fdm-and-freecad.md` (FreeCAD 1.1 parametric habits, enclosed CoreXY FDM DFM defaults, and starter progression ladder).
 - Draft checks: `slopcheck -w` on `SKILL.md`, `references/fdm-and-freecad.md`, and `LEDGER.md`; `~/agent-kit/bin/check --lint`; smoke-tested `scripts/inspect_model.py` against valid and intentionally broken `.FCStd`, `.step`, and `.stl` fixtures; pending first live FreeCAD mentoring session to refine UI-walk wording and trigger behavior.
 - Outcome: pending the first FreeCAD modeling session.
+
+## 2026-12-27 - Link shared teaching playbook and update retired teach exclusion
+
+- Motivation: Shared pedagogical doctrine moved to `~/agent-kit/guidance/TEACHING.md` and `teach` was retired in favor of `practice`.
+- Change: Referenced `~/agent-kit/guidance/TEACHING.md` at skill entry and replaced the `teach` exclusion in frontmatter with `practice`.
+- Outcome: pending next FreeCAD mentoring session.

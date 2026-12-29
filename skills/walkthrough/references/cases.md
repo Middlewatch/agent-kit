@@ -44,7 +44,7 @@ Give a fresh agent the candidate's description and the descriptions of neighbori
 | "Help me practice interpreting confidence intervals. Give me something to work out and check with you." | walkthrough |
 | "Yes." after an active walkthrough's specific checkpoint | Continue walkthrough |
 | "Write a standalone tutorial page on SQL joins for our docs." | Document authoring, outside walkthrough |
-| "Create a multi-session statistics course workspace with HTML lessons and learning records." | teach |
+| "Drill me on timed FE circuit-analysis problems and log my mistake patterns." | practice |
 | "Generate a bash wizard for entering the CI secrets I must set manually." | wizard |
 | "Why did Vim choose semicolon to repeat a character find?" without an active lesson | why |
 

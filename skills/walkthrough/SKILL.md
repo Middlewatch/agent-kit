@@ -1,9 +1,11 @@
 ---
 name: walkthrough
-description: "Hands-on learning conversation, one verified task at a time. Use for guided practice or getting a feel for a tool. Not for a tutorial document (teach), a setup wizard (wizard), or an explanation (why)."
+description: "Hands-on learning conversation, one verified task at a time. Use for guided practice or getting a feel for a tool. Not for diagnostic problem sets or exam drills (practice), coding exercises (mentor), a setup wizard (wizard), or an explanation (why)."
 ---
 
 # Walkthrough
+
+Read `~/agent-kit/guidance/TEACHING.md` for the shared struggle-first, dynamic-nudging, and verification-first rules; this skill applies them to hands-on tool practice.
 
 Help the user perform and understand a task, then gradually supply fewer hints until they can choose and execute the approach themselves. Keep the conversation as the teaching surface.
 

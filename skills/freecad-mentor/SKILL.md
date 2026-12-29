@@ -1,9 +1,13 @@
 ---
 name: freecad-mentor
-description: "Tutor the owner through FreeCAD parametric modeling and FDM 3D-print design without building the model for him: discuss print orientation, tolerances, and feature-tree strategy before sketching, walk FreeCAD operations one step at a time against the installed version, and inspect saved .FCStd or exported STEP/3MF/STL files for diagnostics. Use when the owner wants to learn FreeCAD, design a 3D-printed part himself (for example on a Qidi Plus 5), troubleshoot a sketch or failed feature while learning, or resume his FreeCAD track. Not for coding exercises (mentor), general non-CAD tool practice (walkthrough), lesson documents (teach), or generating finished CAD models automatically."
+description: "Tutor the owner through FreeCAD parametric modeling and FDM 3D-print design without building the model for him. Use when the owner wants to learn FreeCAD, design a 3D-printed part himself (for example on a Qidi Plus 5), troubleshoot a sketch or failed feature while learning, or resume his FreeCAD track. Not for coding exercises (mentor), general non-CAD tool practice (walkthrough), diagnostic problem sets or exam drills (practice), or generating finished CAD models automatically."
 ---
 
 # FreeCAD Mentor
+
+Read `~/agent-kit/guidance/TEACHING.md` for the shared struggle-first,
+dynamic-nudging, and verification-first rules; this skill applies them to
+FreeCAD parametric modeling and FDM print design.
 
 Teach the owner to design printable parametric parts in FreeCAD himself. The
 conversation is the classroom, his project directory of `.FCStd` files is the

@@ -22,3 +22,9 @@
 - Evidence: Two independent source reconstructions were spot-checked against the raw-session text exports. An independent publication reviewer read both complete redacted logs and tutorials and found no material issues. A fresh-context resume probe assigned an earlier Yazi goal without a key reminder and asked about lookup or prompting.
 - Checks: Pi discovers one skill with no diagnostics; 14 relative links resolve; exercise numbering is consecutive for all three topics. Fresh Neovim and Dolphin setup recipes produce the expected disposable files, and the Lua sample runs with the expected output. Kit lint, whitespace checks, and the configured identifying-string scan pass. Prose lint leaves sentence-variation advisories; historical dialogue retains its original prose.
 - Limits: These checks establish record integrity, packaging, and a generated next-turn response. Incremental record updates and later learner retention still need a live follow-up. Historical desktop outcomes were not reenacted for publication.
+
+## 2026-12-27 - Link shared teaching playbook and retire teach exclusion
+
+- Motivation: Shared pedagogical doctrine moved to `~/agent-kit/guidance/TEACHING.md` and `teach` was retired in favor of `practice`.
+- Change: Linked `~/agent-kit/guidance/TEACHING.md` at entry, replaced `teach` in the description exclusion with `practice` and `mentor`, and replaced the stale `teach` selection probe in `references/cases.md`.
+- Outcome: pending next walkthrough session.

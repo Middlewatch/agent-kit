@@ -20,3 +20,10 @@
 - Change: Updated "Outcome and boundaries" and "Walk the procedure, one call site at a time" to use descriptive placeholder names with suggested identifiers and rationale, clarify that structural control-flow skeletons with comment slots count as teaching, and require multi-line indented block skeletons plus compact visual alignment diagrams for nested control flow and lane/field mappings.
 - Draft checks: `slopcheck` on `SKILL.md` and `LEDGER.md`; `bin/check --lint` on the kit tree.
 - Outcome: pending next course sessions.
+
+## 2026-12-27 - Shared teaching playbook, promoted inbox observations, and conditional coding moves
+
+- Motivation: Owner requested a research-backed overhaul of text-based teaching across the kit (`~/agent-kit/wiki/knowledge/learning/text-based-teaching-frameworks-for-ai-tutors.md`) plus promotion of five pending `mentor` observations in `~/agent-kit/inbox/` (2026-10-25 through 2026-11-16) and retirement of `teach`.
+- Change: Linked `~/agent-kit/guidance/TEACHING.md`; updated description exclusions for `practice` and `freecad-mentor`; added machine-cost-first construct introductions, PRIMM trace-and-predict for unfamiliar mechanisms, tree-anchored concept answers, divergence tables beside reference implementations, statement-sequencing as a fifth syntax-question type, delta-shrinking/backward fading plus text Faded Parsons on stalled idioms, and lead-and-reveal debugging with child-process argv diagnostics.
+- Draft checks: Pending `slopcheck -w`, `bin/check --lint`, and owner edit pass.
+- Outcome: pending next course session.

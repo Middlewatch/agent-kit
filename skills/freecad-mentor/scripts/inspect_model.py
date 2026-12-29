@@ -16,7 +16,6 @@ from collections import Counter
 import os
 from pathlib import Path
 import sys
-import zipfile
 
 
 def _import_freecad():
@@ -214,6 +213,8 @@ def inspect_feature_line(obj, tip_name: str | None) -> str:
 
 
 def inspect_fcstd(path: Path, bed: tuple[float, float, float] | None, FreeCAD) -> int:
+    import zipfile
+
     has_thumb = False
     try:
         with zipfile.ZipFile(path, "r") as zf:
