@@ -10,6 +10,12 @@
 /verification-toolbox.md
 /.skill-lock.json
 
+# Claude Code writes account-synced skills through the claude/skills symlink
+# into this tree. syncClaudeAiSkills is off in claude/settings.json; this
+# guards against the setting being reset.
+/skills/synced/
+/skills/.trash/
+
 # Caches and bytecode.
 __pycache__/
 *.py[cod]
