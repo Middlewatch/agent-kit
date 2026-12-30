@@ -50,7 +50,9 @@ produce evidence is fine.
 
 Name the concept the stage exercises and what later stages will reuse, so the owner can
 see which structure choices are rewrite insurance and which are cosmetic. Say where the
-stage's expected output lives (the stage text) and that the checker compares lines exactly.
+stage's expected output lives (the stage text); treat it as the target and check output
+against it word for word, though the course tester may accept looser fallback patterns,
+so do not predict a tester rejection without reading the tester.
 
 ## Discuss the design before any code
 
@@ -156,7 +158,11 @@ value lives in and when it dies.
 - Run the built binary against a fixture that isolates the stage's cases (an invented
   PATH under `env -i`, a temp directory, a canned stdin) and show him the output beside
   the stage's expected output. Let him map each wrong line to the code before naming the
-  line yourself.
+  line yourself. For fixtures the owner runs himself, write the input to a file on disk
+  and give a short redirect command (`./bin < /tmp/<stage>.txt`) instead of a long
+  `printf` one-liner to paste, because copying long lines out of harness TUIs inserts
+  line breaks. When his run disagrees with yours on the same binary, check the input
+  first (counting prompts to pair lines) before blaming the code.
 - Teach the toolchain habits as they become relevant: formatter after every edit, the
   single-file checker for files not yet reachable from the build, and the fact that lazy
   compilation hides unreferenced files.

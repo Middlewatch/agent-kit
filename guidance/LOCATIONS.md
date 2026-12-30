@@ -53,9 +53,12 @@ reference: no phase codes, packet ids, or temporary status language. The
 Capture drop-box, a tracked directory inside the wiki repo: one observation
 per file, from any agent or machine.
 
-Any agent may drop notes; the `inbox-triage` skill is the only consumer,
-promoting or deleting each note with the owner. The kit's `bin/check` warns
-when notes pass 30 days untriaged.
+Only file here when the owner explicitly asks or the same operational trap
+bites twice; do not dump routine debugging caveats unprompted (put config or
+script caveats as comments beside the code and rely on `autojournal` for
+passive session recall). The `inbox-triage` skill is the consumer, promoting
+or deleting each note with the owner. `bin/check` warns when notes pass 30
+days untriaged.
 
 ### `~/agent-kit/journals`
 

@@ -103,8 +103,10 @@ this machine's layout. Workspace roots carry standing `AGENTS.md` overlays from
 
 Session capture and curated knowledge are separate systems. Recall past
 sessions from `~/agent-kit/journals` via `memory_search` when available,
-`autojournal search`, or `rg`. Curated knowledge lives in `~/agent-kit/wiki`.
-Route durable mid-session observations to `~/agent-kit/inbox`, one file per
-observation; outside research-report filing, add to the wiki through inbox
-triage rather than directly. Wiki notes stay durable reference with no phase
-labels or temporary status language.
+`autojournal search`, or `rg`. Curated knowledge lives in `~/agent-kit/wiki`
+(research reports, learning records, and domain work references). Do not drop
+one-off debugging caveats into `~/agent-kit/inbox` unprompted: put config or
+script traps as comments beside the file, let `autojournal` catch one-offs
+passively, and file to `inbox` only when I ask or the same trap hits twice.
+Wiki notes stay durable reference with no phase labels or temporary status
+language.
